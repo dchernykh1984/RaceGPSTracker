@@ -77,7 +77,7 @@ checked on phones in the slice that needs them.
   same bytes and the site's `conflict` never arises from the app. A piece may span a break: the flag marks it.
 - **The site's numbers first**: a ride cuts its first piece -- after its first key, a new key, or a database lost
   and the rider signed in again -- only once an answer has come, and sets `next_seq` to the larger of its own and
-  one above the highest number that answer's `held` and `refused` name; every answer carries both.
+  one above the highest number that answer's `held`, `refused` and `waiting` name; every answer carries them.
 - **At End** the ride is marked ended and the cutter goes on cutting its positions by the link's rule as they are
   sent, the minimum of 60 dropped -- the last few positions are a piece too --; when the last is cut,
   `finished_pieces` is set to its number in the same transaction, and `finished` goes from then.
@@ -110,7 +110,9 @@ checked on phones in the slice that needs them.
     review: it still takes the calls), the disk full or the track busy --: it waits one minute, doubling to 30;
     meanwhile exchanges carry the newest position and calls only;
   - a piece `later` with `outside_days` -- its own positions outside the event's days, which may yet change --:
-    that piece waits an hour and more, and the pieces after it go on; the site counts it settled for `whole`;
+    that piece waits an hour and more, and the pieces after it go on; the site counts it settled for `whole` while
+    its positions stay outside the dates. After `whole` the app asks `/tracker/state` once a day while it keeps such
+    pieces and the key lives: a change of the dates that takes one in makes `whole` false, and it is sent;
   - a piece the site cannot read comes back inside a 200, `refused`, and is never sent again;
   - a 400 answers that request alone (the contract: "sends that request no more"): a piece's request -- the pieces
     stop, none given up, the screen asks to update the app, and a try is made every hour and after an update; the
