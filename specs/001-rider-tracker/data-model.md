@@ -1,0 +1,55 @@
+# Data model (Room)
+
+## Ride
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| id | Long | |
+| event_id | Long | from the key's answer |
+| key | text | the ride's own key, from the key's answer; a new key for the same entry replaces it |
+| title | text | the event's name in the phone's language |
+| ends_at | Long (ms, UTC) | the event's end and margin, from the key's answer, refreshed by every answer |
+| ends_known | Boolean | the site gave `ends_at` since this Start: only then does the recording stop by it (R2) |
+| state | waiting / recording / ended | waiting: the key taken, not started; Start after End: recording again, `finished_pieces`, `finished_told` and `whole` cleared |
+| next_seq | Int | the next piece's number, from 1; changed only in the transaction that cuts a piece; raised above the site's highest before the ride's first cut (R3) |
+| started_at, ended_at | Long (ms) | |
+| finished_pieces | Int, null | the last piece's number, set when the last position of an ended ride is cut; sent until the site answers `finished: true` |
+| finished_told | Boolean | the site answered `finished: true` |
+| whole | Boolean | the site said it holds every piece |
+
+## Position
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| id | Long | |
+| ride_id | Long | |
+| t, clock | Long (ms) | the satellites' time; the phone's clock |
+| lat, lon | Int | millionths of a degree |
+| acc, speed, battery | Int | metres; tenths of a metre a second; per cent; -1 where the phone has none |
+| flags | Int | bit 0 mocked, bit 1 after a break |
+| piece_seq | Int, null | the piece it went into; null until a piece is cut |
+
+## Piece
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| ride_id, seq | Long, Int | seq from 1 for the ride (`Ride.next_seq`) |
+| first_position_id, last_position_id | Long | saved before the first send; never changed |
+| state | waiting / held / refused / later | from the site's answers |
+| code | text | the site's code of a refusal or a later |
+| next_try | Long (ms), null | for a later piece |
+
+## HelpCall
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| id | text | the call's own id |
+| ride_id | Long | the ride whose key carries it (R7) |
+| t, lat, lon | | when pressed, where (the best fix, R7) |
+| called_off | Boolean | the rider's word |
+| received, off_received, answered | Boolean | the site's answers |
+
+## Settings
+
+The site's address (built in; a test site's in the debug build), the installation id (private preferences, out
+of backups and transfers), the agreements given (by event). The keys are the rides'.
