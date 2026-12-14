@@ -101,16 +101,17 @@ checked on phones in the slice that needs them.
   waits are kept by the location updates' wake-ups while recording, and a longer wait by an alarm allowed while
   idle (`setAndAllowWhileIdle`) -- to prove with the screen off.
 - **The answers** are applied in Room in one transaction; `ends_at` from each refreshes the ride's:
-  - a piece `later`: it waits one minute, doubling to 30; meanwhile exchanges carry the newest position and calls
-    only;
+  - a piece `later` -- timing by tracks off, the event closed (deleted, hidden or sent back to review: it still
+    takes the calls), positions outside the event's days (its dates may yet change), the disk full or the track
+    busy --: it waits one minute, doubling to 30; meanwhile exchanges carry the newest position and calls only;
   - a piece the site cannot read comes back inside a 200, `refused`, and is never sent again;
   - a 400 answers that request alone (the contract: "sends that request no more"): a piece's request -- the pieces
     stop, none given up, the screen asks to update the app, and a try is made every hour and after an update; the
     newest position's and a call's own requests go on;
   - 401: that key is gone -- pieces stop for that ride, recording goes on until the event's end (R2), the screen
     says so;
-  - 403: the entry rejected, or the event hidden or not approved, which an editor may undo -- pieces wait and are
-    tried every hour while the key lives; the screen says so;
+  - 403: the entry rejected, which an editor may undo -- pieces wait and are tried every hour while the key lives;
+    the screen says so;
   - a failed request, 429 or 5xx: it waits 5 s, doubling to 5 minutes; the system's word that a link is back cuts
     the wait.
 - **Values the phone lacks** -- a fix with no speed or accuracy, a battery it cannot read -- go as -1, as the site's
