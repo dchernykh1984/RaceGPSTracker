@@ -5,13 +5,15 @@
 | Field | Type | Rule |
 | --- | --- | --- |
 | id | Long | |
-| event_id | Long | from the key's answer |
+| event_id, entry_id | Long, Long | from the key's answer (`event.id`, `rider.entry`): a ride is one entry's |
 | key | text | the ride's own key, from the key's answer; a new key for the same entry replaces it |
 | title | text | the event's name in the phone's language |
 | ends_at | Long (ms, UTC) | the event's end and margin, from the key's answer, refreshed by every answer |
+| blocked, blocked_since | none / update / key_gone / entry_rejected, Long | a 400, 401 or 403 on that ride, kept through a restart for the screen and the hourly tries |
+| file_uri | text | the ride's file as MediaStore or the folder named it, so a restart appends to that one, never to a "(1)" copy |
 | ends_known | Boolean | the site gave `ends_at` since this Start: only then does the recording stop by it (R2) |
-| state | waiting / recording / ended | waiting: the key taken, not started; Start after End: recording again, `finished_pieces`, `finished_told` and `whole` cleared |
-| next_seq | Int | the next piece's number, from 1; changed only in the transaction that cuts a piece; raised above the site's highest before the ride's first cut (R3) |
+| state | waiting / recording / ended | waiting: the key taken, not started; Start after End: recording again, `finished_pieces`, `finished_told`, `whole` and `ends_known` cleared |
+| next_seq | Int | the next piece's number, from 1; changed only in the transaction that cuts a piece; set to the larger of its own and one above the site's highest before the ride's first cut (R3) |
 | started_at, ended_at | Long (ms) | |
 | finished_pieces | Int, null | the last piece's number, set when the last position of an ended ride is cut; sent until the site answers `finished: true` |
 | finished_told | Boolean | the site answered `finished: true` |
