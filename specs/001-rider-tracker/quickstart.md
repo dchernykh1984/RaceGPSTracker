@@ -3,7 +3,8 @@
 1. **Recording** (US1, US3): on an emulator with mock locations, start, lock, play an hour of a ride: a
    position a second in Room and in the file; kill the app and cut the power in the middle: on opening it, the
    ride goes on, the first position after carrying the break flag, nothing in Room before lost. Kill the service
-   on Android 11 and 14: "Recording stopped -- tap to go on" within 15 minutes; reboot it: the ride goes on (7-10)
+   on Android 11 and 14: "Recording stopped -- tap to go on" at the restart, or within 15 minutes when there is
+   none; reboot it: the ride goes on (7-10)
    or the notice comes at once. Leave it past the event's end with the phone's clock set wrong: it stops by the
    satellites' time. Fill the storage: the recording stops with its notice, the app does not crash. Cut the power
    while a line is written: the file's next line is whole.
