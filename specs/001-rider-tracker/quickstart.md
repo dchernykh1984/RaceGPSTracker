@@ -17,7 +17,8 @@
    goes on.
 3. **The help call** (US4, SC-006): with no link, held and confirmed: "not delivered yet"; with the link back it is
    the first thing sent; pressed before Start and after `whole`, the screen then off: on the site within a minute,
-   its place from a fresh fix, sent every minute until answered; "answered" reaches the screen; called off, the site
+   its place from a fresh fix, sent every minute until received and every five
+   minutes after, until answered; "answered" reaches the screen; called off, the site
    has it called off.
 4. **The file** (US5, SC-007): copied off by a cable with the app not running, on Android 7, 9, 10 and the
    newest: whole up to the last minute, and the site reads it as the rider's track.

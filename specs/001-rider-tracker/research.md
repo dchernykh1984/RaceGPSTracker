@@ -6,13 +6,17 @@ checked on phones in the slice that needs them.
 ## R1. Where positions come from
 
 - **Decision**: the platform's `LocationManager`, the GNSS provider, a fix a second. A fix's `time` is the
-  satellites' (UTC); `elapsedRealtimeNanos` orders fixes when the clock moves; the mock flag is the platform's
-  (`isFromMockProvider` before API 31, `isMock` from it).
+  satellites' (UTC) -- on some old chipsets it is the phone's clock or 1024 weeks off (the 2019 week rollover): a
+  fix whose time is more than a day from the phone's clock is taken at the phone's clock and marked so (to prove on
+  an old phone, not only an emulator); `elapsedRealtimeNanos` orders fixes when the clock moves; the mock flag is
+  the platform's (`isFromMockProvider` before API 31, `isMock` from it).
 - **Permissions**: precise location (`ACCESS_FINE_LOCATION`, asked together with `ACCESS_COARSE_LOCATION`, as
   Android 12 and later need; a rider who grants only the approximate one is told the GNSS provider needs the
   precise one); the foreground service's and, on Android 14 and later, its location type's; notifications on
-  Android 13 and later (`POST_NOTIFICATIONS`), which the recording's notification needs; the network's state; the
-  phone's start (`RECEIVE_BOOT_COMPLETED`); the camera, asked when the rider scans a code (R6); the storage
+  Android 13 and later (`POST_NOTIFICATIONS`), which the recording's notification needs; the network's state and
+  the internet; the foreground service's special-use type (`FOREGROUND_SERVICE_SPECIAL_USE`, Android 14 and later)
+  and the wake lock (`WAKE_LOCK`), as ChronometerAndroid's manifest has them; the phone's start
+  (`RECEIVE_BOOT_COMPLETED`); the camera, asked when the rider scans a code (R6); the storage
   permission up to Android 9 for the ride's file. Not asked: background location, the phone's state.
 - **Why**: no Google Play services needed -- old phones and phones without them --, and the satellites' time is
   what the site counts with. The maintainer: the simpler the mechanism, the more reliable.
@@ -36,7 +40,9 @@ checked on phones in the slice that needs them.
   on sending the backlog and any call, and posts "Recording stopped -- tap to go on". Where even that is refused --
   `ForegroundServiceStartNotAllowedException` on Android 12 and later, whatever the type, unless the app is exempt
   from battery optimisation -- it posts the notice and ends, and the works send (R4). The rider's tap opens the app,
-  which starts the recording again; the first position after carries the break flag.
+  which stops the service and starts it again from the screen with the location type -- a service started in the
+  background does not gain location because the app is now in front --; the first position after carries the break
+  flag.
 - **After a reboot or an update** -- a flat battery, US3; the app updated mid-ride --: a receiver of the phone's
   start and of the app's own replacement (`BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`), with a ride recording, starts
   the service by the same rule: recording on Android 7-10 (to prove), sending only from 11. A phone with encrypted
@@ -46,12 +52,13 @@ checked on phones in the slice that needs them.
   position came for two minutes and the service is not running. Such makers may defer or block that work too:
   FR-020 holds as far as the phone's maker lets it -- to prove on a Xiaomi, a Huawei and a Samsung phone. To prove
   as well: what a restart gets on Android 7, 10, 11, 13, 14 and the newest.
-- **The event's end**: recording stops by itself -- an End, with everything End does (R3) -- when the event's end
+- **The event's end**: checked every minute by a timer, not by the fixes -- a service only sending, after a restart,
+  ends its ride too --, recording stops by itself -- an End, with everything End does (R3) -- when the event's end
   passes as the site gives it (`ends_at`, in the key's answer, every exchange's answer and `/tracker/state`), and
   only an end the site has given since this Start: with no answer since, it goes on until the rider stops it, so a
   postponed or extended event never loses a ride to a stale end. The moment is the satellites' time, or, with no
-  fix, the phone's clock set right by its last known difference from the satellites' (the contract's rule for
-  `t`) -- not the phone's clock alone, which may be wrong. A phone forgotten after the finish stops.
+  fix, the phone's clock set right by its last known difference from the satellites' (the contract's rule for `t`)
+  -- not the phone's clock alone, which may be wrong. A phone forgotten after the finish stops.
 - **The break flag**: the first position after a restart of the service, after "Start" again, or after more than
   five seconds without a fix, carries "after a break" (the site's contract: bit 1 of `flags`).
 - **Battery**: before the start the app checks whether the system would stop it in the background
@@ -67,20 +74,25 @@ checked on phones in the slice that needs them.
   the next piece takes the oldest of them, up to 600 on a good link -- not constrained, its last three exchanges
   each answered within two seconds -- and 60 on any other, a minute's piece, as the site asks of a thin link
   (cycling-site research R17).
-- **Numbered by the ride**: a ride is the phone's track of one entry in one event, as the site's track is, known
-  by the key's answer's `entry` (the registration's id; a member may hold two entries in one event); a new key for
-  an entry the phone already rides for joins that ride, the old key replaced. A piece's number counts from
-  1 for the ride, as the site counts a source's pieces a track; two events the same day are two rides, each with
-  its own numbers and its own key. The next number is the ride's (`Ride.next_seq`): one cutter, behind a mutex,
-  which the service's loop and the works ask, cuts a piece in one Room transaction with that number, so no number
-  is skipped or given twice. Its range of positions is saved before its first send, so a piece sent again is the
-  same bytes and the site's `conflict` never arises from the app. A piece may span a break: the flag marks it.
+- **Numbered by the ride**: a ride is the phone's track of one entry in one event, as the site's track is, known by
+  the key's answer's `entry` (the registration's id; a member may hold two entries in one event); a new key for an
+  entry the phone already rides for joins that ride, the old key replaced. A piece's number counts from 1 for the
+  ride, as the site counts a source's pieces a track; two events the same day are two rides, each with its own
+  numbers and its own key. The next number is the ride's (`Ride.next_seq`): one cutter, behind a mutex, which the
+  service's loop and the works ask, cuts a piece in one Room transaction with that number, so no number is skipped
+  or given twice. Its body is built once, at the cut, and stored gzipped with the piece, so a piece sent again is
+  the same bytes -- after an update of the app too -- and the site's `conflict` never arises from the app. A piece
+  may span a break: the flag marks it.
 - **The site's numbers first**: a ride cuts its first piece -- after its first key, a new key, or a database lost
   and the rider signed in again -- only once an answer has come, and sets `next_seq` to the larger of its own and
   one above the highest number that answer's `held`, `refused` and `waiting` name; every answer carries them.
 - **At End** the ride is marked ended and the cutter goes on cutting its positions by the link's rule as they are
   sent, the minimum of 60 dropped -- the last few positions are a piece too --; when the last is cut,
-  `finished_pieces` is set to its number in the same transaction, and `finished` goes from then.
+  `finished_pieces` is set to its number in the same transaction, and `finished` goes from then. With no position
+  waiting at End -- a ride with no fix, or End just after a cut that took them all -- `finished_pieces` is set to
+  `next_seq - 1` (0 for a ride of no piece) in End's own transaction. A position is saved only while its ride is
+  recording, checked in the insert's own transaction, so a fix delivered after End never makes a piece after the
+  last.
 - **The source**: the first 12 of the installation id's 32 lowercase hex digits -- a random UUID written without
   its dashes, made at the app's first start and kept in the private preferences --, the same string in the pieces,
   the key's request and the file's first line. A reinstall or a new phone is a new source: nothing of the app is
@@ -92,9 +104,14 @@ checked on phones in the slice that needs them.
 
 - **Decision**: the service sends while it runs -- recording, or, after End or with the recording refused, as
   special use with its notice "Sending the ride" -- until the site says `whole`, then stops; for each ride a
-  WorkManager unique work, enqueued at Start and kept while anything is unsent, is the fallback when the service is
-  not running in the foreground, and does nothing while it is. Each ride sends with its own key. Every request
-  carries `Accept-Language` with the app's language, and every body is gzipped (the site's contract).
+  WorkManager unique work, enqueued at Start, is the fallback when the service is not running in the foreground, and
+  does nothing while it is. It never leans on WorkManager's backoff (30 s doubling to five hours): each run ends
+  with success and enqueues the next with a delay of at most five minutes, while anything is unsent -- the ride's
+  pieces and any call of its key --, until the site says `whole` and no call waits; then it stops, as the service
+  does. Pieces waiting as `outside_days` are checked once a day after `whole` by a periodic work of their own while
+  the key lives. A 401 for the ride's key stops the service's sending and the works for that ride. Each ride sends
+  with its own key. Every request carries `Accept-Language` with the app's language, and every body is gzipped (the
+  site's contract).
 - **An exchange** begins with the newest position (FR-009), then the word `finished` with the last piece's number,
   once every position is cut, until the site answers `finished: true`; then the next piece: the lowest the site
   holds in neither `held` nor `refused`, cut if none is waiting (R3). On a thin link a burst begins with a request
@@ -137,22 +154,22 @@ checked on phones in the slice that needs them.
   (`setRequiredNetworkRequest`, from Android 9) -- removes `NET_CAPABILITY_NOT_BANDWIDTH_CONSTRAINED` where the
   system has it, since a request includes it by default and would never see that network. On such a network (no
   `NET_CAPABILITY_NOT_BANDWIDTH_CONSTRAINED`, or the satellite transport) the sender sends in bursts on one
-  connection opened on that `Network` (`Network.openConnection`, since it may not be the app's default one; to
-  prove) -- the newest position and up to five minute's pieces -- then waits a minute: a ten-hour backlog takes
-  about two hours there, the service running, the site's threads coming first (cycling-site research R17); SC-002's
-  ten minutes is an ordinary link's. To prove in the field (the maintainer's SIM), and that the work runs with no
-  other network.
+  connection opened on that `Network` (`Network.openConnection`, since it may not be the app's default one, for the
+  sender, the call's own sender and the works -- these through their `getNetwork()` --; to prove) -- the newest
+  position and up to five minute's pieces -- then waits a minute: a ten-hour backlog takes about two hours there,
+  the service running, the site's threads coming first (cycling-site research R17); SC-002's ten minutes is an
+  ordinary link's. To prove in the field (the maintainer's SIM), and that the work runs with no other network.
 
 ## R5. The ride's file
 
-- **Decision**: `Downloads/<app>/<event>-<date>.track.txt`, appended with each position and synced to the storage
-  every ten positions, at a break and at the end, in the format of [contracts/ride-file.md](contracts/ride-file.md);
-  through MediaStore from Android 10, inserted without `IS_PENDING` so a cable sees it during the ride, through the
-  public folder with the storage permission before it. Going on after a stop, the app first ends a line the stop cut
-  -- a line break where the file does not end with one --, so the cut line stays a line of its own, which a reader
-  skips. Every minute and at the end the app asks the system to scan the file (`MediaScannerConnection.scanFile`),
-  so a cable lists it and copies it whole up to the last minute. A cable and a computer read it without the app; the
-  app shares it too.
+- **Decision**: `Downloads/<app>/<event>-<entry>-<date>.track.txt`, appended with each position and synced to the
+  storage every ten positions, at a break and at the end, in the format of
+  [contracts/ride-file.md](contracts/ride-file.md); through MediaStore from Android 10, inserted without
+  `IS_PENDING` so a cable sees it during the ride, through the public folder with the storage permission before it.
+  Going on after a stop, the app first ends a line the stop cut -- a line break where the file does not end with one
+  --, so the cut line stays a line of its own, which a reader skips. Every minute and at the end the app asks the
+  system to scan the file (`MediaScannerConnection.scanFile`), so a cable lists it and copies it whole up to the
+  last minute. A cable and a computer read it without the app; the app shares it too.
 - **Why**: the spec's US5 -- a phone whose app does not open still gives its ride. A plain line format survives
   a cut at any byte: what is before the last line break is whole. Room is the record (R2); the file loses at most
   its last ten positions to a power cut.
@@ -190,7 +207,8 @@ checked on phones in the slice that needs them.
   - **Its place**: the newest fix if it is under a minute old, else the one the service takes, else the best the
     phone has (the fix's own time says how old it is).
   - **Data**: a call's request is about 1 KB with its headers on a kept connection, about 5 KB with a new TLS
-    handshake: a call waiting an hour for its answer costs some 60 KB on the satellite SIM.
+    handshake: sent every minute until `received`, some 60 KB an hour on the satellite SIM; afterwards every five
+    minutes, some 12 KB an hour.
   - The site keeps one call for its id (cycling-site research R12), so a repeat changes nothing.
   - **The screen** says "not delivered yet", "delivered", "answered", and the same of a calling off. It names
     the emergency number from the phone's own list where Android gives it without another permission, else 112,
