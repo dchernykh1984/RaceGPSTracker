@@ -52,6 +52,7 @@
 | t, lat, lon | | when pressed, where (the best fix, R7) |
 | called_off | Boolean | the rider's word |
 | received, off_received, answered | Boolean | the site's answers |
+| last_try_at | Long (ms), null | the last request for it by the service or the work, by `elapsedRealtime` and the clock: the other sender skips a minute after it (R7) |
 
 ## Settings
 
