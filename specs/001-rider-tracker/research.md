@@ -54,8 +54,10 @@ checked on phones in the slice that needs them.
   position came for two minutes and the service is not running. Such makers may defer or block that work too:
   FR-020 holds as far as the phone's maker lets it -- to prove on a Xiaomi, a Huawei and a Samsung phone. To prove
   as well: what a restart gets on Android 7, 10, 11, 13, 14 and the newest.
-- **The event's end**: checked every minute by a timer, not by the fixes -- a service only sending, after a restart,
-  ends its ride too, and so does each run of the after-ride work when no service runs --, recording stops by itself
+- **The event's end**: checked every minute by `elapsedRealtime` -- at a fix while fixes come, and by the alarm of R4
+  when none come or the service only sends, never by a coroutine's `delay` or a handler's timer, whose clock stops
+  while the phone sleeps -- (a service only sending, after a restart, ends its ride too, and so does each run of the
+  after-ride work when no service runs), recording stops by itself
   -- an End, with everything End does (R3) -- when the event's end passes as the site gives it (`ends_at`, in the
   key's answer, every exchange's answer and `/tracker/state`), and only an end the site has given since this Start:
   with no answer since, it goes on until the rider stops it, so a postponed or extended event never loses a ride to
@@ -64,9 +66,17 @@ checked on phones in the slice that needs them.
   A phone forgotten after the finish stops.
 - **The break flag**: the first position after a restart of the service, after "Start" again, or after more than
   five seconds without a fix, carries "after a break" (the site's contract: bit 1 of `flags`).
-- **Notifications denied** on Android 13 and later: the start screen says the recording's and the stall notices
-  need them and leads to the setting; recording goes on without them.
-- **Battery**: before the start the app checks whether the system would stop it in the background
+- **Notifications off** -- the permission denied on Android 13 and later, or the app's notifications or one of its
+  channels turned off on any version (`areNotificationsEnabled`, each channel's importance) --: the start screen says
+  the recording's and the stall notices need them and leads to the setting; recording goes on without them.
+- **Location off or its permission taken away** mid-ride (US1, scenario 2; FR-013): the service listens for the
+  GNSS provider turned off and on (`onProviderDisabled`, `onProviderEnabled`) and at once posts "Location is off --
+  turn it on", the screen saying the same; recording goes on when it is back, the break flag on its first position.
+  A permission taken away kills the app's process (Android does so); every start of the service -- the screen's, a
+  sticky restart, a receiver's -- checks the location permission first, and without it records nothing, sends as on
+  Android 11 and later, and posts "Location permission taken away -- tap to give it". The watchdog does not see
+  these: the service runs.
+- **Battery**: when a key is first taken and before each start the app checks whether the system would stop it in the background
   (`isIgnoringBatteryOptimizations`) or holds it back there (`isBackgroundRestricted`, Android 9 and later, which
   stops the works, the watchdog and the restarts) and leads to each setting; it says what a ride of days needs (a
   power bank). The fix rate stays a second (the maintainer: positions evenly). An exchange every 15 s is about
@@ -85,8 +95,8 @@ checked on phones in the slice that needs them.
   ride, as the site counts a source's pieces a track; two events the same day are two rides, each with its own
   numbers and its own key. The next number is the ride's (`Ride.next_seq`): one cutter, behind a mutex, which the
   service's loop and the works ask, cuts a piece in one Room transaction with that number, so no number is skipped
-  or given twice. Its body is built once, at the cut, and stored gzipped with the piece, so a piece sent again is
-  the same bytes -- after an update of the app too -- and the site's `conflict` never arises from the app. A piece
+  or given twice. Its body is built once, at the cut, and stored with the piece as its JSON text, so a piece sent
+  again is the same content -- after an update of the app too; the request is gzipped around it each time -- and the site's `conflict` never arises from the app. A piece
   may span a break: the flag marks it.
 - **The site's numbers first**: a ride cuts its first piece -- after its first key, a new key, or a database lost
   and the rider signed in again -- only once an answer has come, and sets `next_seq` to the larger of its own and
@@ -100,8 +110,8 @@ checked on phones in the slice that needs them.
   only while its ride is recording, checked in the insert's own transaction, so a fix delivered after End never
   makes a piece after the last.
 - **The source**: the first 12 of the installation id's 32 lowercase hex digits -- a random UUID written without
-  its dashes, made at the app's first start and kept in the private preferences --, the same string in the pieces,
-  the key's request and the file's first line. A reinstall or a new phone is a new source: nothing of the app is
+  its dashes, made at the app's first start and kept in the private preferences --, the same string in the pieces and
+  the file's first line; the key's request carries the whole 32 as `installation` (the site's contract). A reinstall or a new phone is a new source: nothing of the app is
   restored (R6).
 - **Why**: a minute's piece is about half a kilobyte gzipped (cycling-site research R4); on a good link a
   ten-hour backlog is 60 requests, under the site's allowance of requests a key.
@@ -115,11 +125,15 @@ checked on phones in the slice that needs them.
   with success and enqueues the next with a delay of at most five minutes (`ExistingWorkPolicy.APPEND_OR_REPLACE`,
   chained after the run in progress -- KEEP would drop it while the work runs), while anything is unsent -- the ride's
   pieces and any call of its key --, until the site says `whole` and no call waits; then it stops, as the service
-  does. Pieces waiting as `outside_days` are checked once a day after `whole` by a periodic work of their own while
+  does. The site's `whole` ends the sending only for an ended ride whose `finished` it has answered `true` since the
+  ride's last End: after Start again the site says `whole` from the earlier `finished` until a piece above it arrives
+  (its contract), so a recording ride, or one with positions not yet cut, sends on whatever `whole` says. Pieces waiting as `outside_days` are checked once a day after `whole` by a periodic work of their own while
   the key lives. A 401 for the ride's key stops the service's sending and the works for that ride, and its
   recording stops at the last `ends_at` the site gave, whenever it gave it (with none, the rider is told to stop the
-  ride by hand); the boot receiver restarts no ride whose key is gone. A ride blocked by a 400 or a 403 stops the
-  service and the five-minute chain: an hourly work tries it while the key lives. Each ride sends
+  ride by hand); at the phone's start a ride whose key is gone is ended (an End, R3) rather than started again, and the watchdog
+  passes it by. A ride whose pieces a 400 or a 403 blocks stops sending them alone: a service that only sends ends,
+  the five-minute chain stops, and an hourly work tries them while the key lives; a service that records goes on
+  recording and sending the newest position and calls (constitution IV). Each ride sends
   with its own key. Every request carries `Accept-Language` with the app's language, and every body is gzipped (the
   site's contract).
 - **An exchange** begins with the newest position (FR-009), then the word `finished` with the last piece's number,
@@ -128,8 +142,10 @@ checked on phones in the slice that needs them.
   of the newest position alone. A call for help has a sender of its own (R7), beside a piece in flight.
 - **How often**: while recording, an exchange every 15 s on an ordinary link -- the live map's rate (cycling-site
   research R11) --, and the next at once while pieces wait and the site answered; an answer resets the pause. The
-  waits are kept by the location updates' wake-ups while recording, and a longer wait by an alarm allowed while
-  idle (`setAndAllowWhileIdle`, at most about once in nine minutes in Doze) -- to prove with the screen off. When
+  waits are counted by `elapsedRealtime` and checked at each fix while recording -- a coroutine's `delay` or a
+  handler's timer counts on a clock that stops while the phone sleeps --; a longer wait, and every wait of a service
+  that only sends, by an alarm allowed while idle (`setAndAllowWhileIdle` on `ELAPSED_REALTIME_WAKEUP`, at most
+  about once in nine minutes in Doze) -- to prove with the screen off. When
   not recording, a partial wake lock is held while a burst of requests runs, so the phone does not sleep in the
   middle of a slow request.
 - **The answers** are applied in Room in one transaction; `ends_at` from each refreshes the ride's:
@@ -212,11 +228,20 @@ checked on phones in the slice that needs them.
     a partial wake lock until the site says `received`, and sends the call in a request of its own with the newest
     position until then; afterwards every five minutes, by an alarm allowed while idle (in Doze as often as Doze
     allows), until it says `answered` -- or, called off, `called_off`: the call settled --, at most until a day after
-    the event's end; then the service for the call alone stops. Every press also enqueues an expedited WorkManager
-    work for the call -- before Start and after `whole` alike, so a call outlives a killed process and a refused
-    restart, and after a reboot it is enqueued again at the phone's start --, which paces itself as the call does
+    the event's end; then the service for the call alone stops. Every press also enqueues a WorkManager work
+    for the call -- before Start and after `whole` alike, so a call outlives a killed process and a refused restart,
+    and after a reboot it is enqueued again at the phone's start. Its first run is expedited, with
+    `OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST` (a spent quota delays it, never drops it); on Android 7-11
+    an expedited work runs as a foreground service, so the work gives `getForegroundInfo` the call's notice and a
+    type the manifest declares for WorkManager's own service (to prove on 7, 11 and 14). Each later run is a plain
+    work with its delay -- WorkManager refuses an expedited work with a delay. It paces itself as the call does
     (every minute until `received`, every five minutes after, each run ending with success and enqueuing the next),
-    never WorkManager's own backoff; a call's requests never follow R4's pause for a failed request.
+    never WorkManager's own backoff, and sends nothing when the call's service tried the call within the last minute
+    (the call's `last_try_at`), so the two never send it twice a minute; a call's requests never follow R4's pause
+    for a failed request. A work takes no fix -- the app has no background location --: it sends the place kept
+    with the call or the newest position in Room, whichever is newer. In Doze a plain work waits for the system's
+    maintenance window unless the app is let off battery optimisation, which the app therefore asks for when a key
+    is first taken (R2) -- to prove with a still phone and the screen off.
   - **Its place**: the newest fix if it is under a minute old, else the one the service takes, else the best the
     phone has (the fix's own time says how old it is).
   - **Data**: a call's request is about 1 KB with its headers on a kept connection, about 5 KB with a new TLS

@@ -90,7 +90,7 @@ app/src/main/kotlin/<package>/
   send/SendAfterRide.kt          WorkManager, enqueued at Start and End: what is left, until whole
   send/Cutter.kt                 one cutter behind a mutex: pieces cut in a transaction with the ride's next number
   send/HelpSender.kt             the call's own sender, beside a piece in flight; the service for the call alone
-  send/HelpWork.kt               the fallback of the call: WorkManager, expedited, after a reboot
+  send/HelpWork.kt               the call's fallback: WorkManager, from every press and the phone's start, first run expedited
   net/TrackerClient.kt           the site's operations (keys, exchange, state), HttpURLConnection as ChronometerAndroid
   file/RideFile.kt               the ride's file in Downloads, appended and flushed
   signin/                        the app link, the code scanned on the app's own screen (CameraX, ZXing core), the

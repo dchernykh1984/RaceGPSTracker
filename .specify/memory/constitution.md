@@ -25,7 +25,7 @@ and ranks are the site's and FinishProtocolGeneratorPython's: the app knows noth
 ### II. Durable first
 
 Every position is stored in Room before the next is taken; the ride's file and the sending follow and
-never decide whether a position exists. A piece of the track, once cut, is the same bytes every time it
+never decide whether a position exists. A piece of the track, once cut, is the same content every time it
 is sent.
 
 ### III. Offline first
