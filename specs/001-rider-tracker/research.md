@@ -6,17 +6,19 @@ checked on phones in the slice that needs them.
 ## R1. Where positions come from
 
 - **Decision**: the platform's `LocationManager`, the GNSS provider, a fix a second. A fix's `time` is the
-  satellites' (UTC) -- on some old chipsets it is the phone's clock or 1024 weeks off (the 2019 week rollover): a
-  fix whose time is more than a day from the phone's clock is taken at the phone's clock and marked so (to prove on
-  an old phone, not only an emulator); `elapsedRealtimeNanos` orders fixes when the clock moves; the mock flag is
+  satellites' (UTC) -- on some old chipsets it is 1024 weeks behind (the 2019 week rollover): a fix whose time is
+  before the moment the app was built cannot be right and is put right by adding 1024 weeks -- a check that never
+  leans on the phone's clock, which may be wrong (the spec's edge case) (to prove on an old phone, not only an
+  emulator); `elapsedRealtimeNanos` orders fixes when the clock moves; the mock flag is
   the platform's (`isFromMockProvider` before API 31, `isMock` from it).
 - **Permissions**: precise location (`ACCESS_FINE_LOCATION`, asked together with `ACCESS_COARSE_LOCATION`, as
-  Android 12 and later need; a rider who grants only the approximate one is told the GNSS provider needs the
-  precise one); the foreground service's and, on Android 14 and later, its location type's; notifications on
-  Android 13 and later (`POST_NOTIFICATIONS`), which the recording's notification needs; the network's state and
-  the internet; the foreground service's special-use type (`FOREGROUND_SERVICE_SPECIAL_USE`, Android 14 and later)
-  and the wake lock (`WAKE_LOCK`), as ChronometerAndroid's manifest has them; the phone's start
-  (`RECEIVE_BOOT_COMPLETED`); the camera, asked when the rider scans a code (R6); the storage
+  Android 12 and later need; a rider who grants only the approximate one is told the GNSS provider needs the precise
+  one); the foreground service's and, on Android 14 and later, its location type's; notifications on Android 13 and
+  later (`POST_NOTIFICATIONS`), which the recording's notification needs; the network's state and the internet; the
+  foreground service's special-use type (`FOREGROUND_SERVICE_SPECIAL_USE`, Android 14 and later) and the wake lock
+  (`WAKE_LOCK`), as ChronometerAndroid's manifest has them; the request to be let off battery optimisation
+  (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, so the app asks it directly, not through the list of every app); the
+  phone's start (`RECEIVE_BOOT_COMPLETED`); the camera, asked when the rider scans a code (R6); the storage
   permission up to Android 9 for the ride's file. Not asked: background location, the phone's state.
 - **Why**: no Google Play services needed -- old phones and phones without them --, and the satellites' time is
   what the site counts with. The maintainer: the simpler the mechanism, the more reliable.
@@ -53,14 +55,17 @@ checked on phones in the slice that needs them.
   FR-020 holds as far as the phone's maker lets it -- to prove on a Xiaomi, a Huawei and a Samsung phone. To prove
   as well: what a restart gets on Android 7, 10, 11, 13, 14 and the newest.
 - **The event's end**: checked every minute by a timer, not by the fixes -- a service only sending, after a restart,
-  ends its ride too --, recording stops by itself -- an End, with everything End does (R3) -- when the event's end
-  passes as the site gives it (`ends_at`, in the key's answer, every exchange's answer and `/tracker/state`), and
-  only an end the site has given since this Start: with no answer since, it goes on until the rider stops it, so a
-  postponed or extended event never loses a ride to a stale end. The moment is the satellites' time, or, with no
-  fix, the phone's clock set right by its last known difference from the satellites' (the contract's rule for `t`)
-  -- not the phone's clock alone, which may be wrong. A phone forgotten after the finish stops.
+  ends its ride too, and so does each run of the after-ride work when no service runs --, recording stops by itself
+  -- an End, with everything End does (R3) -- when the event's end passes as the site gives it (`ends_at`, in the
+  key's answer, every exchange's answer and `/tracker/state`), and only an end the site has given since this Start:
+  with no answer since, it goes on until the rider stops it, so a postponed or extended event never loses a ride to
+  a stale end. The moment is the satellites' time, or, with no fix, the phone's clock set right by its last known
+  difference from the satellites' (the contract's rule for `t`) -- not the phone's clock alone, which may be wrong.
+  A phone forgotten after the finish stops.
 - **The break flag**: the first position after a restart of the service, after "Start" again, or after more than
   five seconds without a fix, carries "after a break" (the site's contract: bit 1 of `flags`).
+- **Notifications denied** on Android 13 and later: the start screen says the recording's and the stall notices
+  need them and leads to the setting; recording goes on without them.
 - **Battery**: before the start the app checks whether the system would stop it in the background
   (`isIgnoringBatteryOptimizations`) or holds it back there (`isBackgroundRestricted`, Android 9 and later, which
   stops the works, the watchdog and the restarts) and leads to each setting; it says what a ride of days needs (a
@@ -90,9 +95,10 @@ checked on phones in the slice that needs them.
   sent, the minimum of 60 dropped -- the last few positions are a piece too --; when the last is cut,
   `finished_pieces` is set to its number in the same transaction, and `finished` goes from then. With no position
   waiting at End -- a ride with no fix, or End just after a cut that took them all -- `finished_pieces` is set to
-  `next_seq - 1` (0 for a ride of no piece) in End's own transaction. A position is saved only while its ride is
-  recording, checked in the insert's own transaction, so a fix delivered after End never makes a piece after the
-  last.
+  `next_seq - 1` (0 for a ride of no piece) in End's own transaction -- once an answer since Start has set
+  `next_seq` above the site's numbers (R3); before that, `finished` waits for the first answer. A position is saved
+  only while its ride is recording, checked in the insert's own transaction, so a fix delivered after End never
+  makes a piece after the last.
 - **The source**: the first 12 of the installation id's 32 lowercase hex digits -- a random UUID written without
   its dashes, made at the app's first start and kept in the private preferences --, the same string in the pieces,
   the key's request and the file's first line. A reinstall or a new phone is a new source: nothing of the app is
@@ -106,10 +112,14 @@ checked on phones in the slice that needs them.
   special use with its notice "Sending the ride" -- until the site says `whole`, then stops; for each ride a
   WorkManager unique work, enqueued at Start, is the fallback when the service is not running in the foreground, and
   does nothing while it is. It never leans on WorkManager's backoff (30 s doubling to five hours): each run ends
-  with success and enqueues the next with a delay of at most five minutes, while anything is unsent -- the ride's
+  with success and enqueues the next with a delay of at most five minutes (`ExistingWorkPolicy.APPEND_OR_REPLACE`,
+  chained after the run in progress -- KEEP would drop it while the work runs), while anything is unsent -- the ride's
   pieces and any call of its key --, until the site says `whole` and no call waits; then it stops, as the service
   does. Pieces waiting as `outside_days` are checked once a day after `whole` by a periodic work of their own while
-  the key lives. A 401 for the ride's key stops the service's sending and the works for that ride. Each ride sends
+  the key lives. A 401 for the ride's key stops the service's sending and the works for that ride, and its
+  recording stops at the last `ends_at` the site gave, whenever it gave it (with none, the rider is told to stop the
+  ride by hand); the boot receiver restarts no ride whose key is gone. A ride blocked by a 400 or a 403 stops the
+  service and the five-minute chain: an hourly work tries it while the key lives. Each ride sends
   with its own key. Every request carries `Accept-Language` with the app's language, and every body is gzipped (the
   site's contract).
 - **An exchange** begins with the newest position (FR-009), then the word `finished` with the last piece's number,
@@ -202,8 +212,11 @@ checked on phones in the slice that needs them.
     a partial wake lock until the site says `received`, and sends the call in a request of its own with the newest
     position until then; afterwards every five minutes, by an alarm allowed while idle (in Doze as often as Doze
     allows), until it says `answered` -- or, called off, `called_off`: the call settled --, at most until a day after
-    the event's end. An expedited WorkManager work is the fallback
-    after a reboot, with WorkManager's own retries.
+    the event's end; then the service for the call alone stops. Every press also enqueues an expedited WorkManager
+    work for the call -- before Start and after `whole` alike, so a call outlives a killed process and a refused
+    restart, and after a reboot it is enqueued again at the phone's start --, which paces itself as the call does
+    (every minute until `received`, every five minutes after, each run ending with success and enqueuing the next),
+    never WorkManager's own backoff; a call's requests never follow R4's pause for a failed request.
   - **Its place**: the newest fix if it is under a minute old, else the one the service takes, else the best the
     phone has (the fix's own time says how old it is).
   - **Data**: a call's request is about 1 KB with its headers on a kept connection, about 5 KB with a new TLS

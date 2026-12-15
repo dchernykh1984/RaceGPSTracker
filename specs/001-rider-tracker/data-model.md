@@ -38,7 +38,7 @@
 | --- | --- | --- |
 | ride_id, seq | Long, Int | seq from 1 for the ride (`Ride.next_seq`) |
 | first_position_id, last_position_id | Long | saved at the cut; never changed |
-| body | bytes | the piece as sent, gzipped, built once at the cut: a piece sent again is the same bytes, after an update too |
+| body | text | the piece's JSON, built once at the cut: a piece sent again is the same content, after an update too; the exchange gzips the whole request around it each time |
 | state | waiting / held / refused / later | from the site's answers |
 | code | text | the site's code of a refusal or a later |
 | next_try | Long (ms), null | for a later piece |
