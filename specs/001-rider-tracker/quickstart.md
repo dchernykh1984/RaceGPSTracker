@@ -16,10 +16,9 @@
    nothing is given up and the app asks for an update; a `later` piece waits a minute and more while the position
    goes on.
 3. **The help call** (US4, SC-006): with no link, held and confirmed: "not delivered yet"; with the link back it is
-   the first thing sent; pressed before Start and after `whole`, the screen then off: on the site within a minute,
-   its place from a fresh fix, sent every minute until received and every five
-   minutes after, until answered; "answered" reaches the screen; called off, the site
-   has it called off.
+   the first thing sent; pressed before Start and after `whole`, the screen then off and the process killed: on the
+   site within a minute, its place from a fresh fix, sent every minute until received and every five minutes after,
+   until answered; "answered" reaches the screen; called off, the site has it called off.
 4. **The file** (US5, SC-007): copied off by a cable with the app not running, on Android 7, 9, 10 and the
    newest: whole up to the last minute, and the site reads it as the rider's track.
 5. **The source and the rides**: two events the same day: two rides, each with its key and its numbers from 1,
