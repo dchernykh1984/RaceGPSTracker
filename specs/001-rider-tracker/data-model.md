@@ -11,6 +11,7 @@
 | ends_at | Long (ms, UTC) | the event's end and margin, from the key's answer, refreshed by every answer |
 | blocked, blocked_since | none / update / key_gone / entry_rejected, Long | a 400, 401 or 403 on that ride, kept through a restart for the screen and the hourly tries |
 | file_uri | text | the ride's file as MediaStore or the folder named it, so a restart appends to that one, never to a "(1)" copy |
+| last_answer_at | Long (ms), null | when the site last answered for this ride, for the screen after a restart (FR-013) |
 | ends_known | Boolean | the site gave `ends_at` since this Start: only then does the recording stop by it (R2) |
 | state | waiting / recording / ended | waiting: the key taken, not started; Start after End: recording again, `finished_pieces`, `finished_told`, `whole` and `ends_known` cleared |
 | next_seq | Int | the next piece's number, from 1; changed only in the transaction that cuts a piece; set to the larger of its own and one above the site's highest before the ride's first cut (R3) |
@@ -36,7 +37,8 @@
 | Field | Type | Rule |
 | --- | --- | --- |
 | ride_id, seq | Long, Int | seq from 1 for the ride (`Ride.next_seq`) |
-| first_position_id, last_position_id | Long | saved before the first send; never changed |
+| first_position_id, last_position_id | Long | saved at the cut; never changed |
+| body | bytes | the piece as sent, gzipped, built once at the cut: a piece sent again is the same bytes, after an update too |
 | state | waiting / held / refused / later | from the site's answers |
 | code | text | the site's code of a refusal or a later |
 | next_try | Long (ms), null | for a later piece |
