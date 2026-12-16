@@ -97,4 +97,17 @@ class RideFilesTest {
             assertEquals(RideFiles.line(position(2)).trimEnd(), lines.last())
             assertEquals(4, lines.size) // the header, the first, the cut one ended, the third
         }
+
+    @Test
+    fun aFileDeletedMidRideGivesWayToANewOneForTheRest() =
+        runBlocking {
+            val id = db.rides().insert(ride())
+            assertTrue(files.append(db.rides().get(id)!!, position(0), 0))
+            assertTrue(File(db.rides().get(id)!!.fileUri!!).delete())
+            assertFalse(files.append(db.rides().get(id)!!, position(1), 1000)) // the file is gone
+            assertTrue(files.append(db.rides().get(id)!!, position(2), 2000))
+            val lines = File(db.rides().get(id)!!.fileUri!!).readLines()
+            assertTrue(lines.first().startsWith("# ride-track v1 ")) // a new file, its header first
+            assertEquals(RideFiles.line(position(2)).trimEnd(), lines.last())
+        }
 }
