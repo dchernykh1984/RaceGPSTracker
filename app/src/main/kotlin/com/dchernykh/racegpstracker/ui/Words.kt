@@ -1,0 +1,65 @@
+package com.dchernykh.racegpstracker.ui
+
+import androidx.annotation.StringRes
+import com.dchernykh.racegpstracker.R
+import com.dchernykh.racegpstracker.data.Blocked
+import com.dchernykh.racegpstracker.data.HelpCall
+import com.dchernykh.racegpstracker.data.Ride
+import com.dchernykh.racegpstracker.data.RideState
+import org.json.JSONObject
+
+/** What the screen says of a ride and a call (FR-013, FR-014, FR-015), apart from drawing it. */
+object Words {
+    /** The emergency number the screen names: Android gives the phone's own list only with another permission. */
+    const val EMERGENCY = "112"
+    private const val MINUTE_MS = 60_000L
+
+    /** The event's name in the app's language, else any the site gave. */
+    fun title(
+        ride: Ride,
+        language: String,
+    ): String {
+        val titles = runCatching { JSONObject(ride.titles) }.getOrNull() ?: return ""
+        return titles.optString(language).ifBlank {
+            titles
+                .keys()
+                .asSequence()
+                .map { titles.optString(it) }
+                .firstOrNull { it.isNotBlank() }
+                .orEmpty()
+        }
+    }
+
+    @StringRes
+    fun state(ride: Ride): Int =
+        when (ride.state) {
+            RideState.RECORDING -> R.string.state_recording
+            RideState.ENDED -> R.string.state_ended
+            else -> R.string.state_waiting
+        }
+
+    @StringRes
+    fun blocked(ride: Ride): Int? =
+        when (ride.blocked) {
+            Blocked.UPDATE -> R.string.blocked_update
+            Blocked.KEY_GONE -> R.string.blocked_key_gone
+            Blocked.ENTRY_REJECTED -> R.string.blocked_rejected
+            else -> null
+        }
+
+    /** Whole minutes since the site last answered, by the clock the answer was kept by; null before any. */
+    fun minutesAgo(
+        ride: Ride,
+        now: Long,
+    ): Int? = ride.lastAnswerAt?.let { ((now - it).coerceAtLeast(0) / MINUTE_MS).toInt() }
+
+    /** Where a call is: its calling off, else answered, delivered or not yet. */
+    @StringRes
+    fun call(call: HelpCall): Int =
+        when {
+            call.calledOff -> if (call.offReceived) R.string.off_delivered else R.string.off_waiting
+            call.answered -> R.string.help_answered
+            call.received -> R.string.help_delivered
+            else -> R.string.help_waiting
+        }
+}

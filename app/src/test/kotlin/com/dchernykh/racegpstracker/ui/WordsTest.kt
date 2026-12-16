@@ -1,0 +1,50 @@
+package com.dchernykh.racegpstracker.ui
+
+import com.dchernykh.racegpstracker.R
+import com.dchernykh.racegpstracker.data.Blocked
+import com.dchernykh.racegpstracker.data.HelpCall
+import com.dchernykh.racegpstracker.data.RideState
+import com.dchernykh.racegpstracker.data.ride
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class WordsTest {
+    private val call = HelpCall(id = "c", rideId = 1, t = 1)
+
+    @Test
+    fun theEventsNameIsInTheAppsLanguageElseAnyTheSiteGave() {
+        val ride = ride().copy(titles = """{"ru": "", "en": "Gorge race", "kk": "Shatqal"}""")
+        assertEquals("Shatqal", Words.title(ride, "kk"))
+        assertEquals("Gorge race", Words.title(ride, "ru"))
+        assertEquals("", Words.title(ride().copy(titles = "not json"), "en"))
+    }
+
+    @Test
+    fun theSiteLastAnsweredInWholeMinutes() {
+        assertNull(Words.minutesAgo(ride(), now = 1_000))
+        assertEquals(2, Words.minutesAgo(ride().copy(lastAnswerAt = 0), now = 179_999))
+        assertEquals(0, Words.minutesAgo(ride().copy(lastAnswerAt = 5_000), now = 1_000)) // a clock set back
+    }
+
+    @Test
+    fun aRideSaysItsStateAndWhatHoldsIt() {
+        assertEquals(R.string.state_recording, Words.state(ride(state = RideState.RECORDING)))
+        assertEquals(R.string.state_ended, Words.state(ride(state = RideState.ENDED)))
+        assertEquals(R.string.state_waiting, Words.state(ride()))
+        assertEquals(R.string.blocked_rejected, Words.blocked(ride().copy(blocked = Blocked.ENTRY_REJECTED)))
+        assertNull(Words.blocked(ride()))
+    }
+
+    @Test
+    fun aCallSaysWhetherItWasDeliveredAnsweredOrCalledOff() {
+        assertEquals(R.string.help_waiting, Words.call(call))
+        assertEquals(R.string.help_delivered, Words.call(call.copy(received = true)))
+        assertEquals(R.string.help_answered, Words.call(call.copy(received = true, answered = true)))
+        assertEquals(R.string.off_waiting, Words.call(call.copy(calledOff = true)))
+        assertEquals(R.string.off_delivered, Words.call(call.copy(calledOff = true, offReceived = true)))
+    }
+}

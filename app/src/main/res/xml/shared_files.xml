@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- The rides' files in the public Downloads before Android 10, shared from the app (R5). -->
+    <external-path name="rides" path="Download/RaceGPSTracker/" />
+</paths>
