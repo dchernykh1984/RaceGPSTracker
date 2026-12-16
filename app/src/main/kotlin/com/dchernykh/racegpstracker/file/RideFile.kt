@@ -9,6 +9,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.RandomAccessFile
 import java.text.SimpleDateFormat
@@ -56,6 +57,8 @@ class FolderStore(
         bytes: ByteArray,
         sync: Boolean,
     ) {
+        // A file deleted meanwhile is not made again without its header, as MediaStore's is not.
+        if (!File(handle).exists()) throw FileNotFoundException(handle)
         FileOutputStream(handle, true).use { out ->
             out.write(bytes)
             if (sync) out.fd.sync()
@@ -139,8 +142,10 @@ class RideFiles(
 
     private suspend fun open(ride: Ride): Opened {
         val kept = ride.fileUri
-        if (kept != null) {
-            if (!store.endsWithLineBreak(kept)) store.append(kept, "\n".toByteArray(), sync = true)
+        // A kept file that no longer opens -- deleted, its permission gone -- gives way to a new one for the rest.
+        val whole = kept?.let { runCatching { store.endsWithLineBreak(it) }.getOrNull() }
+        if (kept != null && whole != null) {
+            if (!whole) store.append(kept, "\n".toByteArray(), sync = true)
             return Opened(kept)
         }
         val handle = store.create(name(ride))
