@@ -6,15 +6,23 @@ import android.media.MediaScannerConnection
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
+import android.os.SystemClock
 import com.dchernykh.racegpstracker.data.Settings
 import com.dchernykh.racegpstracker.data.TrackerDatabase
 import com.dchernykh.racegpstracker.file.DownloadsStore
 import com.dchernykh.racegpstracker.file.FolderStore
 import com.dchernykh.racegpstracker.file.RideFiles
 import com.dchernykh.racegpstracker.file.TrackStore
+import com.dchernykh.racegpstracker.net.TrackerClient
 import com.dchernykh.racegpstracker.record.Notices
 import com.dchernykh.racegpstracker.record.Recorder
+import com.dchernykh.racegpstracker.send.Cutter
+import com.dchernykh.racegpstracker.send.Exchanges
+import com.dchernykh.racegpstracker.send.Networks
+import com.dchernykh.racegpstracker.send.PhoneLink
+import com.dchernykh.racegpstracker.send.Sender
 import java.io.File
+import java.util.Locale
 
 /** The app's one database, settings, files and recorder, shared by its screens, service and works. */
 class TrackerApp : Application() {
@@ -22,6 +30,15 @@ class TrackerApp : Application() {
     val settings: Settings by lazy { Settings(this) }
     val files: RideFiles by lazy { RideFiles(store(), db) { settings.source } }
     val recorder: Recorder by lazy { Recorder(db, files, settings, battery = ::battery) }
+    val client: TrackerClient by lazy { TrackerClient(BuildConfig.SITE_URL, ::language) }
+    val cutter: Cutter by lazy { Cutter(db) { settings.source } }
+    val exchanges: Exchanges by lazy { Exchanges(db, cutter) }
+    val sender: Sender by lazy {
+        Sender(db, exchanges, client, PhoneLink(Networks(this)), SystemClock::elapsedRealtime) { settings.now() }
+    }
+
+    /** The app's language for the site's words: ru, kk, else en. */
+    fun language(): String = Locale.getDefault().language.takeIf { it in LANGUAGES } ?: "en"
 
     override fun onCreate() {
         super.onCreate()
@@ -48,6 +65,7 @@ class TrackerApp : Application() {
 
     companion object {
         const val FOLDER = "RaceGPSTracker"
+        private val LANGUAGES = setOf("ru", "kk", "en")
 
         fun of(context: Context): TrackerApp = context.applicationContext as TrackerApp
     }

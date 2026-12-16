@@ -13,14 +13,19 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Looper
+import android.os.PowerManager
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import com.dchernykh.racegpstracker.R
 import com.dchernykh.racegpstracker.TrackerApp
+import com.dchernykh.racegpstracker.send.Networks
+import com.dchernykh.racegpstracker.send.SendAlarm
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The foreground service that records (R2): a fix a second from the GNSS provider, each in Room
@@ -31,29 +36,64 @@ import kotlinx.coroutines.launch
  */
 class RecordingService : LifecycleService() {
     private val fixes = Channel<Fix>(Channel.UNLIMITED)
+    private val ticks = Channel<Unit>(Channel.CONFLATED)
     private var listening: LocationListener? = null
+    private var unwatch: () -> Unit = {}
+    private val wake by lazy {
+        (getSystemService(POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tracker:send")
+    }
 
     override fun onCreate() {
         super.onCreate()
         running = true
+        instance = this
         val app = TrackerApp.of(this)
-        lifecycleScope.launch {
-            for (fix in fixes) {
-                // One after another: each in Room before the next (FR-004).
-                for (ride in app.db.rides().recording()) {
-                    when (app.recorder.take(ride.id, fix)) {
-                        Taken.StorageFull -> stopRecording(R.string.storage_full)
-                        is Taken.Ended ->
-                            if (app.db
-                                    .rides()
-                                    .recording()
-                                    .isEmpty()
-                            ) {
-                                stopSelf()
-                            }
-                        else -> Unit
-                    }
+        lifecycleScope.launch { record(app) }
+        lifecycleScope.launch(Dispatchers.IO) { send(app) }
+        unwatch =
+            Networks(this).watch {
+                app.sender.linkBack()
+                ticks.trySend(Unit)
+            }
+    }
+
+    /** The fixes one after another, each in Room before the next (FR-004); the pace looked at each. */
+    private suspend fun record(app: TrackerApp) {
+        for (fix in fixes) {
+            for (ride in app.db.rides().recording()) {
+                when (app.recorder.take(ride.id, fix)) {
+                    Taken.StorageFull -> stopRecording(R.string.storage_full)
+                    is Taken.Ended -> app.sender.now()
+                    else -> Unit
                 }
+            }
+            ticks.trySend(Unit)
+        }
+    }
+
+    /** The sender's loop, apart from the recording (FR-007): ends with the service when nothing is left. */
+    private suspend fun send(app: TrackerApp) {
+        for (tick in ticks) {
+            val recording =
+                app.db
+                    .rides()
+                    .recording()
+                    .isNotEmpty()
+            if (!recording) withContext(Dispatchers.Main) { if (listening != null) onlySending() }
+            val awake = !recording && !wake.isHeld
+            if (awake) wake.acquire(BURST_MS) // a slow request never sleeps mid-way
+            val next =
+                try {
+                    app.sender.tick()
+                } finally {
+                    if (awake && wake.isHeld) wake.release()
+                }
+            when {
+                next == null && !recording -> {
+                    ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                }
+                next != null && !recording -> SendAlarm.at(this, next)
             }
         }
     }
@@ -68,6 +108,8 @@ class RecordingService : LifecycleService() {
         val permitted = locationPermitted(this)
         val records = permitted && (fromScreen || Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q)
         if (!foreground(records)) return START_NOT_STICKY
+        TrackerApp.of(this).sender.now()
+        ticks.trySend(Unit)
         if (records) {
             if (fromScreen) TrackerApp.of(this).recorder.breakNext() // Start again: after a break
             listen()
@@ -126,6 +168,12 @@ class RecordingService : LifecycleService() {
         listening = null
     }
 
+    /** No ride records any more: the satellites let go, the notice says it only sends. */
+    private fun onlySending() {
+        stopListening()
+        Notices.show(this, R.string.sending_title)
+    }
+
     private fun stopRecording(text: Int) {
         stopListening()
         Notices.post(this, text)
@@ -134,8 +182,11 @@ class RecordingService : LifecycleService() {
 
     override fun onDestroy() {
         stopListening()
+        unwatch()
         fixes.close()
+        ticks.close()
         running = false
+        instance = null
         super.onDestroy()
     }
 
@@ -166,10 +217,20 @@ class RecordingService : LifecycleService() {
         const val ACTION_RECORD = "com.dchernykh.racegpstracker.RECORD"
         const val FIX_EVERY_MS = 1000L
 
+        const val BURST_MS = 3 * 60_000L
+
         /** Running in this process: the watchdog's word that the service is gone. */
         @Volatile
         var running = false
             private set
+
+        @Volatile
+        private var instance: RecordingService? = null
+
+        /** The alarm's wake: the running service's loop looks at its pace. */
+        fun tick() {
+            instance?.ticks?.trySend(Unit)
+        }
 
         /** From the screen: records, with the location type (R2). */
         fun record(context: Context) {

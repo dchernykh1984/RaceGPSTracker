@@ -54,6 +54,15 @@ object Notices {
         .setContentIntent(openApp(context))
         .build()
 
+    /** The service's own notice changed in place: sending only, once no ride records. */
+    @SuppressLint("MissingPermission") // checked by allowed(), which lint does not follow
+    fun show(
+        context: Context,
+        @StringRes title: Int,
+    ) {
+        if (allowed(context)) NotificationManagerCompat.from(context).notify(RECORDING_ID, ongoing(context, title))
+    }
+
     /** A notice the rider acts on: a tap opens the app (R2). */
     @SuppressLint("MissingPermission") // checked by allowed(), which lint does not follow
     fun post(

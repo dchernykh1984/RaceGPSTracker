@@ -68,6 +68,15 @@
         </service>
 
         <receiver
+            android:name=".send.SendAlarm"
+            android:exported="false" />
+
+        <!-- The app may use a constrained satellite network, as Android's guide says (R4). -->
+        <meta-data
+            android:name="android.telephony.PROPERTY_SATELLITE_DATA_OPTIMIZED"
+            android:value="com.dchernykh.racegpstracker" />
+
+        <receiver
             android:name=".record.BootReceiver"
             android:exported="false">
             <intent-filter>
