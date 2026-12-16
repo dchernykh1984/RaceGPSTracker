@@ -40,12 +40,12 @@ class Recorder(
     private val battery: () -> Int,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
-    private var lastFixMs: Long? = null
-    private var breakNext = true
+    /** Each ride's last fix in this process: none -- the service's start, a break asked -- is a break. */
+    private val lastFixMs = mutableMapOf<Long, Long>()
 
-    /** The next position comes after a break: Start again, the location turned back on. */
+    /** Every ride's next position comes after a break: Start again, the location turned back on. */
     fun breakNext() {
-        breakNext = true
+        lastFixMs.clear()
     }
 
     suspend fun take(
@@ -54,13 +54,12 @@ class Recorder(
     ): Taken {
         val fixMs = fix.elapsedNanos / NANOS_IN_MS
         val now = clock()
-        val gap = lastFixMs.let { it == null || fixMs - it > Positions.BREAK_AFTER_MS }
-        val position = Positions.of(rideId, fix, now, battery(), breakNext || gap)
+        val gap = lastFixMs[rideId].let { it == null || fixMs - it > Positions.BREAK_AFTER_MS }
+        val position = Positions.of(rideId, fix, now, battery(), gap)
         settings.clockOffset = position.t - now
         val stored = store(position)
         if (stored !is Taken.Saved) return stored
-        lastFixMs = fixMs
-        breakNext = false
+        lastFixMs[rideId] = fixMs
         val ride = db.rides().get(rideId) ?: return Taken.NotRecording
         val written = files.append(ride, stored.position, fixMs)
         return if (Rides.past(ride, stored.position.t)) {
