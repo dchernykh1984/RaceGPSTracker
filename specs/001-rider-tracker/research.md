@@ -31,8 +31,11 @@ checked on phones in the slice that needs them.
 - **Decision**: a foreground service of the types location and, where the system has it, special use -- as
   ChronometerAndroid declares its own --, started from the app's screen by "Start"; its notification shows what it
   does. Each fix goes into Room in its own transaction before the next is asked for; the database is opened in WAL
-  (set explicitly: Room picks another on phones with little memory) with `synchronous=FULL` set on every
-  connection as it opens, so a committed position survives a power cut (to prove by cutting a phone's power). The
+  (set explicitly: Room picks another on phones with little memory) with `synchronous=FULL`, so a committed
+  position survives a power cut (to prove by cutting a phone's power). Room runs over Android's own SQLite, its
+  framework open helper, with the PRAGMA in the database's open callback -- not over a bundled SQLite driver, on
+  which Room 2.8.5 sets `synchronous = NORMAL` itself on every WAL connection (checked in its bytecode) --, and a test
+  reads `PRAGMA synchronous` back as 2 (FULL) from the database the positions are written through. The
   ride's state (waiting, recording, ended) is in Room. A position that cannot be saved -- the storage full --
   stops the recording with the notice "Storage full", never a crash of the service; the backlog waits for room.
 - **After a kill**: the service asks to be started again (`START_STICKY`). Whether a service started again can
@@ -66,7 +69,11 @@ checked on phones in the slice that needs them.
   difference from the satellites' (the contract's rule for `t`) -- not the phone's clock alone, which may be wrong.
   A phone forgotten after the finish stops.
 - **The break flag**: the first position after a restart of the service, after "Start" again, or after more than
-  five seconds without a fix, carries "after a break" (the site's contract: bit 1 of `flags`).
+  60 seconds without a fix, carries "after a break" (the site's contract: bit 1 of `flags`). The site finds no gate
+  crossing across a break (cycling-site `crossings.steps`), so a few seconds without the satellites -- a bridge, a
+  short tunnel, a forest -- must not be one, or the gate there loses its lap or its finish; a minute's hole, some
+  700 m at 40 km/h, is where a straight line across it may cross a gate the rider never passed. The choice is the
+  plan's, to prove in the field (quickstart 7).
 - **Notifications off** -- the permission denied on Android 13 and later, or the app's notifications or one of its
   channels turned off on any version (`areNotificationsEnabled`, each channel's importance) --: the start screen says
   the recording's and the stall notices need them and leads to the setting; recording goes on without them.
@@ -102,9 +109,10 @@ checked on phones in the slice that needs them.
 - **The site's numbers first**: a ride cuts its first piece -- after its first key, a new key, or a database lost
   and the rider signed in again -- only once an answer has come, and sets `next_seq` to the larger of its own and
   one above the highest number that answer's `held`, `refused` and `waiting` name; every answer carries them. The
-  ride's first cut also sets `first_seq` to its own number: 1 for a ride the site held nothing of, above the site's
-  highest after a database lost -- whose pieces below it that the site never got are gone with it (R4 says what
-  ends the sending then).
+  ride's first such answer also sets `first_seq` to that `next_seq`, once -- 1 for a ride the site held nothing of, above the site's
+  highest after a database lost, whose pieces below it that the site never got are gone with it (R4 says what ends
+  the sending then) --, before any cut and before an End with nothing to cut, so a ride of no piece has the empty
+  range `first_seq` to `finished_pieces`.
 - **At End** the ride is marked ended and the cutter goes on cutting its positions by the link's rule as they are
   sent, the minimum of 60 dropped -- the last few positions are a piece too --; when the last is cut,
   `finished_pieces` is set to its number in the same transaction, and `finished` goes from then. With no position
@@ -135,18 +143,23 @@ checked on phones in the slice that needs them.
   word until a piece above it arrives (its contract) -- and goes on saying them when it was too busy to take the new
   word or piece (`later`, `busy`) --, so a recording ride, one with positions not yet cut, or one whose last number
   the answer does not name, sends on whatever `whole` says. A ride cut after its phone's database was lost (R3)
-  never hears `whole` when the site lacks numbers below its `first_seq`: its sending ends when the answer names
-  every number from `first_seq` to `finished_pieces` and lacks none above `first_seq - 1`, and the screen says that
+  never hears `whole` when the site lacks numbers below its `first_seq`: its sending ends when the site has answered
+  `finished: true` since the ride's last End, and the answer names every number from `first_seq` to
+  `finished_pieces` and lacks none above `first_seq - 1`, and the screen says that
   the part cut before the data was lost is not on the site. Pieces waiting as `outside_days` are checked once a day after `whole` by a periodic work of their own while
-  the key lives. A 401 for the ride's key stops the service's sending and the works for that ride, and its
+  the key lives. A 401 counts only for the key the ride holds now: a request sent with a key a new one has since
+  replaced (a new key for the same entry, R3) -- the site deletes the old key when it gives the new -- is sent again
+  with the new key, and a new key clears `key_gone` and starts the ride's sending again. A 401 for the ride's key
+  stops the service's sending and the works for that ride, and its
   recording stops at the last `ends_at` the site gave, whenever it gave it (with none, the rider is told to stop the
   ride by hand); at the phone's start a ride whose key is gone is ended (an End, R3) rather than started again, and the watchdog
   passes it by. A ride whose pieces a 400 blocks stops sending them alone: a service that only sends ends,
   the five-minute chain stops, and an hourly work tries them while the key lives; a service that records goes on
   recording and sending the newest position and calls (constitution IV). A 403 -- the entry rejected -- refuses
-  every request of the key before any part is read: the service that records goes on recording and sends nothing,
-  the newest position and calls alike (a call's screen names the emergency number, R7); a service that only sends
-  ends; only the hourly work tries, while the key lives. Each ride sends
+  every request of the key before any part is read: the service that records goes on recording and sends neither
+  the newest position nor pieces; a service that only sends ends; the hourly work tries them while the key lives.
+  A call is the exception: pressed, it is tried at once and keeps its own pace (R7) whatever an earlier 403 said, the
+  screen naming the emergency number while the site answers 403 -- an editor may undo the rejection. Each ride sends
   with its own key. Every request carries `Accept-Language` with the app's language, and every body is gzipped (the
   site's contract).
 - **An exchange** begins with the newest position (FR-009), then the word `finished` with the last piece's number,
@@ -228,13 +241,14 @@ checked on phones in the slice that needs them.
     moment -- a process killed while the rider signs in in the browser loses neither --, and opens the site's
     sign-in with the challenge, the installation and the `state`, which the site gives back in its return link
     (cycling-site, as this plan's review asked, 2026-12-16). The page's button and another phone's address carry
-    no `state`. The app sends the verifier only with a code whose link carries a `state` it keeps, under five
-    minutes old, and no verifier with any other code -- the site refuses a code sent with the wrong one, or with
-    one it does not need, and the code is spent on that try. One exchange clears the pair, right or wrong. A 400
+    no `state`. The app sends the verifier only with a code whose link carries the `state` it keeps -- however
+    long the sign-in took: a new account, a password reset by mail --, and no verifier with any other code -- the
+    site refuses a code sent with the wrong one, or with one it does not need, and the code is spent on that try.
+    One exchange clears the pair, right or wrong, and so does a new "Sign in", which makes a pair of its own. A 400
     -- the code used, too old or refused -- and an answer lost on the way lead the rider back to the page's button
     or the "Sign in": a code is good once, and a key the site made for an answer the phone never got is replaced
-    by the next exchange (one key a phone an entry). Each key is kept with its
-  ride in Room. Nothing of the app is backed up or carried to a new phone: `allowBackup=false`, as ChronometerAndroid
+    by the next exchange (one key a phone an entry).
+  - **Kept**: each key with its ride in Room. Nothing of the app is backed up or carried to a new phone: `allowBackup=false`, as ChronometerAndroid
   has it, and `dataExtractionRules` that exclude everything from cloud backup and device transfer alike.
 - **A test site**: its address is set in the debug build, whose manifest names its host in an app-link filter of
   its own; the release's filter names the site alone, so a host that fails verification never fails the site's.
@@ -248,7 +262,8 @@ checked on phones in the slice that needs them.
   screen saying so --, and a sender of its own sends it at once, beside a piece in flight.
   - **Which key**: the key of the ride recording, else of the ride whose event is today, else the newest key still
     good; with none, the screen says the call reaches no one and names the emergency number. So does a call whose
-    key the site answers 401 or 403.
+    key the site answers 401 or 403 -- under a 403 the call is still tried at its own pace (R4), as an editor may
+    undo the rejection.
   - **Recording or not**: when the service is not running, the press -- the app on screen -- starts it for the call
     alone, as special use where the location permission is not granted: it takes a fix, waiting up to 20 s, holds
     a partial wake lock until the site says `received`, and sends the call in a request of its own with the newest
@@ -271,9 +286,12 @@ checked on phones in the slice that needs them.
   - **Its place**: the newest fix if it is under a minute old, else the one the service takes, else the best the
     phone has. Every request of a call -- the service's and the work's, before `received` and after it -- carries
     the newest place the phone has as `now`, with that fix's own `t`, so a request that reaches the site first with
-    an old place, or none, is put right by the fresh fix the service takes: the site keeps the newest place a
-    call's requests bring, with its time, and the organizer's mail and pages say how old it is (cycling-site R12,
-    as this plan's review asked, 2026-12-16).
+    an old place, or none, is put right by the fresh fix the service takes. That fix does not wait for the call's
+    pace: when the place last sent for the call was older than a minute at the press, or there was none, the first
+    newer fix sends the call at once, before `received` and after it alike. The site keeps the newest place a
+    call's requests bring, with its time; its mail and pages say how old the place is, and when the mail went with
+    no place or one older than a minute at the press, the first newer place sends one more mail with it
+    (cycling-site R12, as this plan's review asked, 2026-12-16).
   - **Data**: a call's request is about 1 KB with its headers on a kept connection, about 5 KB with a new TLS
     handshake: sent every minute until `received`, some 60 KB an hour on the satellite SIM; afterwards every five
     minutes, some 12 KB an hour.
