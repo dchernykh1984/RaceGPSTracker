@@ -110,4 +110,29 @@ class RideFilesTest {
             assertTrue(lines.first().startsWith("# ride-track v1 ")) // a new file, its header first
             assertEquals(RideFiles.line(position(2)).trimEnd(), lines.last())
         }
+
+    @Test
+    fun theFileIsSyncedEveryTenLinesAndAtABreak() =
+        runBlocking {
+            var syncs = 0
+            val counting =
+                object : TrackStore by FolderStore(folder.root) {
+                    private val inner = FolderStore(folder.root)
+
+                    override fun append(
+                        handle: String,
+                        bytes: ByteArray,
+                        sync: Boolean,
+                    ) {
+                        if (sync) syncs++
+                        inner.append(handle, bytes, sync)
+                    }
+                }
+            val files = RideFiles(counting, db) { "a1b2c3d4e5f6" }
+            val id = db.rides().insert(ride())
+            for (second in 0 until 25) files.append(db.rides().get(id)!!, position(second), second * 1000L)
+            assertEquals(3, syncs) // the header, the 10th and the 20th lines
+            files.append(db.rides().get(id)!!, position(25).copy(flags = 2), 25_000) // after a break
+            assertEquals(4, syncs)
+        }
 }
