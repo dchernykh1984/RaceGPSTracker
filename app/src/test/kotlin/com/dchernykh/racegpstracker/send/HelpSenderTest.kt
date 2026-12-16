@@ -219,14 +219,19 @@ class HelpSenderTest {
         }
 
     @Test
-    fun aCallGoesWithTheRideRecordingElseTodaysElseTheNewestGoodKey() {
-        val old = ride(entryId = 1).copy(id = 1, firstDay = "2026-11-01")
-        val today = ride(entryId = 2).copy(id = 2, firstDay = "2026-12-20", endsAt = clock + 1)
-        val recording = ride(entryId = 3, state = RideState.RECORDING).copy(id = 3, firstDay = "2026-10-01")
-        val gone = ride(entryId = 4).copy(id = 4, blocked = Blocked.KEY_GONE)
-        assertEquals(3L, HelpCalls.keyRide(listOf(old, today, recording, gone), "2026-12-20", clock)?.id)
+    fun aCallGoesWithTheRideRecordingElseTodaysElseTheNewestGoodKeyTheRiderAgreedFor() {
+        val old = ride(entryId = 1).copy(id = 1, firstDay = "2026-11-01", agreed = true)
+        val today = ride(entryId = 2).copy(id = 2, firstDay = "2026-12-20", endsAt = clock + 1, agreed = true)
+        val recording =
+            ride(
+                entryId = 3,
+                state = RideState.RECORDING,
+            ).copy(id = 3, firstDay = "2026-10-01", agreed = true)
+        val gone = ride(entryId = 4).copy(id = 4, blocked = Blocked.KEY_GONE, agreed = true)
+        val unagreed = ride(entryId = 5, state = RideState.RECORDING).copy(id = 5)
+        assertEquals(3L, HelpCalls.keyRide(listOf(old, today, recording, gone, unagreed), "2026-12-20", clock)?.id)
         assertEquals(2L, HelpCalls.keyRide(listOf(old, today, gone), "2026-12-20", clock)?.id)
         assertEquals(1L, HelpCalls.keyRide(listOf(old, gone), "2026-12-20", clock)?.id)
-        assertNull(HelpCalls.keyRide(listOf(gone), "2026-12-20", clock))
+        assertNull(HelpCalls.keyRide(listOf(gone, unagreed), "2026-12-20", clock))
     }
 }

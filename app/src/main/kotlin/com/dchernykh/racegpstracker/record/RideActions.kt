@@ -25,6 +25,13 @@ object RideActions {
         rideId: Long,
     ) {
         val app = TrackerApp.of(context)
+        if (app.db
+                .rides()
+                .get(rideId)
+                ?.agreed != true
+        ) {
+            return // nothing without the rider's word (FR-002)
+        }
         val ride = Rides.start(app.db, rideId, app.settings.now()) ?: return
         RecordingService.record(context)
         Watchdog.keep(context)
