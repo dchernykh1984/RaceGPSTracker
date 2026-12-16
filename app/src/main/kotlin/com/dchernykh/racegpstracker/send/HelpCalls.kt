@@ -1,0 +1,182 @@
+package com.dchernykh.racegpstracker.send
+
+import android.database.sqlite.SQLiteFullException
+import com.dchernykh.racegpstracker.data.Blocked
+import com.dchernykh.racegpstracker.data.HelpCall
+import com.dchernykh.racegpstracker.data.Ride
+import com.dchernykh.racegpstracker.data.RideState
+import com.dchernykh.racegpstracker.data.TrackerDatabase
+import com.dchernykh.racegpstracker.record.Fix
+import com.dchernykh.racegpstracker.record.Positions
+import java.security.SecureRandom
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.roundToInt
+
+/** A place for a call: the fix's own time, where, and when it came by elapsed realtime when known (R7). */
+data class Place(
+    val t: Long,
+    val lat: Int,
+    val lon: Int,
+    val elapsed: Long?,
+)
+
+/**
+ * The calls for help as the phone keeps them (R7): in Room at once, or in memory when the storage
+ * is full; each newer fix their place; which of them should go at once.
+ */
+class HelpCalls(
+    private val db: TrackerDatabase,
+    /** Elapsed realtime and the clock set right, the sender's too. */
+    val elapsed: () -> Long,
+    val clock: () -> Long,
+) {
+    private val unsaved = ConcurrentHashMap<String, HelpCall>()
+
+    /** Calls to send at once: pressed, called off, or their first fresh place come. */
+    val soon: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /** The call pressed, in Room or else in memory (the storage full, the screen says so): false for the latter. */
+    suspend fun press(
+        ride: Ride,
+        t: Long,
+        pressed: Long,
+        place: Place?,
+    ): Pair<HelpCall, Boolean> {
+        val call =
+            HelpCall(
+                id = newId(),
+                rideId = ride.id,
+                t = t,
+                pressedElapsed = pressed,
+                lat = place?.lat,
+                lon = place?.lon,
+                placeT = place?.t,
+                placeElapsed = place?.elapsed,
+            )
+        soon += call.id
+        return call to save(call)
+    }
+
+    /** The rider's calling off: told at once. */
+    suspend fun callOff(id: String) {
+        val call = get(id) ?: return
+        save(call.copy(calledOff = true))
+        soon += id
+    }
+
+    /** The calls still to send, with the rides whose keys carry them. */
+    suspend fun open(): List<Pair<HelpCall, Ride>> =
+        (db.help().all() + unsaved.values).mapNotNull { call ->
+            db.rides().get(call.rideId)?.let { ride -> (call to ride).takeUnless { settled(call, ride, clock()) } }
+        }
+
+    /**
+     * A newer fix becomes each open call's place; true when a call should go at once -- its first
+     * place under a minute old at the press, after an older one or none.
+     */
+    suspend fun fix(fix: Fix): Boolean {
+        val place = place(fix)
+        var now = false
+        for ((call, _) in open()) {
+            if ((call.placeT ?: 0) > place.t) continue
+            if (!fresh(call, call.placeElapsed, elapsed()) && fresh(call, place.elapsed, elapsed())) {
+                soon += call.id
+                now = true
+            }
+            save(call.copy(lat = place.lat, lon = place.lon, placeT = place.t, placeElapsed = place.elapsed))
+        }
+        return now
+    }
+
+    /** A call waits for a fix under a minute old at its press: the service listens until one comes. */
+    suspend fun wantsFix(): Boolean = open().any { (call, _) -> !fresh(call, call.placeElapsed, elapsed()) }
+
+    /** A call the site has not yet said `received` of: the service holds its wake lock meanwhile. */
+    suspend fun unreceived(): Boolean =
+        open().any { (call, ride) -> !call.received && ride.blocked != Blocked.ENTRY_REJECTED }
+
+    suspend fun get(id: String): HelpCall? = unsaved[id] ?: db.help().get(id)
+
+    /**
+     * In Room, or in memory when the storage is full; false for the latter (R7). The storage full
+     * is the answer itself, not an error to pass on: the call goes from memory all the same.
+     */
+    @Suppress("SwallowedException")
+    suspend fun save(call: HelpCall): Boolean {
+        if (unsaved.containsKey(call.id)) {
+            unsaved[call.id] = call
+            return false
+        }
+        return try {
+            db.help().put(call)
+            true
+        } catch (full: SQLiteFullException) {
+            unsaved[call.id] = call
+            false
+        }
+    }
+
+    companion object {
+        const val MINUTE_MS = 60_000L
+        const val DAY_MS = 24 * 60 * 60_000L
+        private const val MICRO = 1_000_000.0
+        private const val NANOS = 1_000_000L
+        private const val ID_BYTES = 8
+
+        /** A fix as a call's place: its satellites' time, where, and when it came by elapsed realtime. */
+        fun place(fix: Fix) =
+            Place(
+                Positions.satellitesTime(fix.time),
+                (fix.latitude * MICRO).roundToInt(),
+                (fix.longitude * MICRO).roundToInt(),
+                fix.elapsedNanos / NANOS,
+            )
+
+        /** Answered, called off and told, its key gone, or a day past the event's end: nothing more to send. */
+        fun settled(
+            call: HelpCall,
+            ride: Ride,
+            now: Long,
+        ): Boolean =
+            call.answered ||
+                (call.calledOff && call.offReceived) ||
+                ride.blocked == Blocked.KEY_GONE ||
+                ride.endsAt?.let { now > it + DAY_MS } == true
+
+        /** Under a minute old at the press; after the phone's restart every fix is newer than the press. */
+        fun fresh(
+            call: HelpCall,
+            placeElapsed: Long?,
+            elapsedNow: Long,
+        ) = placeElapsed != null &&
+            (placeElapsed >= call.pressedElapsed - MINUTE_MS || call.pressedElapsed > elapsedNow)
+
+        /** A call's own id: 16 hex digits, random. */
+        fun newId(): String {
+            val bytes = ByteArray(ID_BYTES).also { SecureRandom().nextBytes(it) }
+            return bytes.joinToString("") { "%02x".format(it) }
+        }
+
+        /**
+         * Which key a call goes with (R7): the ride recording, else the one whose event is on
+         * [today], else the newest whose key is still good; null when none.
+         */
+        fun keyRide(
+            rides: List<Ride>,
+            today: String,
+            now: Long,
+        ): Ride? {
+            val good =
+                rides
+                    .filter {
+                        it.key.isNotBlank() && it.blocked != Blocked.KEY_GONE
+                    }.sortedByDescending { it.id }
+            return good.firstOrNull { it.state == RideState.RECORDING }
+                ?: good.firstOrNull {
+                    it.firstDay <= today &&
+                        (it.endsAt?.let { end -> now <= end } ?: (it.firstDay == today))
+                }
+                ?: good.firstOrNull()
+        }
+    }
+}

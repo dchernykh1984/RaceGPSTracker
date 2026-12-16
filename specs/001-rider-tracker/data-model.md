@@ -51,7 +51,7 @@
 | id | text | the call's own id |
 | ride_id | Long | the ride whose key carries it (R7) |
 | t | Long (ms) | when pressed, by the rule of a position's `t` (R7) |
-| place_sent_t | Long (ms), null | the time of the place last sent for the call: a newer fix after an old place or none is sent at once (R7) |
+| place_elapsed | Long (ms), null | the kept place's fix moment by `elapsedRealtime`, null for a place from Room: the first fix under a minute old at the press, after an older place or none, sends the call at once (R7) |
 | lat, lon, place_t | | where, and that fix's own time (the best fix, R7); every request of the call sends the newest place the phone has |
 | called_off | Boolean | the rider's word |
 | received, off_received, answered | Boolean | the site's answers |

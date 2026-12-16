@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "7fd1d586f11338d3199e90bea8b9b52e",
+    "identityHash": "9a0a13076066ccc65dac4a82fbc2d9cf",
     "entities": [
       {
         "tableName": "rides",
@@ -328,7 +328,7 @@
       },
       {
         "tableName": "help_calls",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `ride_id` INTEGER NOT NULL, `t` INTEGER NOT NULL, `pressed_elapsed` INTEGER NOT NULL, `place_sent_t` INTEGER, `lat` INTEGER, `lon` INTEGER, `place_t` INTEGER, `called_off` INTEGER NOT NULL, `received` INTEGER NOT NULL, `off_received` INTEGER NOT NULL, `answered` INTEGER NOT NULL, `last_try_at` INTEGER, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `ride_id` INTEGER NOT NULL, `t` INTEGER NOT NULL, `pressed_elapsed` INTEGER NOT NULL, `place_elapsed` INTEGER, `lat` INTEGER, `lon` INTEGER, `place_t` INTEGER, `called_off` INTEGER NOT NULL, `received` INTEGER NOT NULL, `off_received` INTEGER NOT NULL, `answered` INTEGER NOT NULL, `last_try_at` INTEGER, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -355,8 +355,8 @@
             "notNull": true
           },
           {
-            "fieldPath": "placeSentT",
-            "columnName": "place_sent_t",
+            "fieldPath": "placeElapsed",
+            "columnName": "place_elapsed",
             "affinity": "INTEGER"
           },
           {
@@ -450,7 +450,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7fd1d586f11338d3199e90bea8b9b52e')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9a0a13076066ccc65dac4a82fbc2d9cf')"
     ]
   }
 }
