@@ -4,8 +4,10 @@ import com.dchernykh.racegpstracker.data.Position
 import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.data.TrackerDatabase
 import com.dchernykh.racegpstracker.record.Positions
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.io.RandomAccessFile
@@ -99,7 +101,8 @@ class RideFiles(
         elapsedMs: Long,
     ): Boolean =
         lock.withLock {
-            runCatching { write(ride, position, elapsedMs) }.isSuccess
+            // Off the main thread the service's loop runs on: a file is opened and written each second.
+            withContext(Dispatchers.IO) { runCatching { write(ride, position, elapsedMs) }.isSuccess }
         }
 
     private suspend fun write(
@@ -122,9 +125,11 @@ class RideFiles(
     suspend fun end(ride: Ride) {
         lock.withLock {
             val file = opened.remove(ride.id) ?: return
-            runCatching {
-                store.append(file.handle, ByteArray(0), sync = true)
-                store.scan(file.handle)
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    store.append(file.handle, ByteArray(0), sync = true)
+                    store.scan(file.handle)
+                }
             }
         }
     }
