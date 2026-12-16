@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.dchernykh.racegpstracker.TrackerApp
+import com.dchernykh.racegpstracker.send.HelpWork
 import com.dchernykh.racegpstracker.send.SendAfterRide
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +29,12 @@ class BootReceiver : BroadcastReceiver() {
                     SendAfterRide.enqueue(context)
                 }
                 if (rides.recording().isNotEmpty()) RecordingService.resume(context)
+                // A call outlives the phone's restart (R7).
+                TrackerApp
+                    .of(context)
+                    .calls
+                    .open()
+                    .forEach { (call, _) -> HelpWork.enqueue(context, call.id) }
             } finally {
                 pending.finish()
             }

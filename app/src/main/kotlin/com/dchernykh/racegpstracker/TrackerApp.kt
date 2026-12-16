@@ -18,6 +18,8 @@ import com.dchernykh.racegpstracker.record.Notices
 import com.dchernykh.racegpstracker.record.Recorder
 import com.dchernykh.racegpstracker.send.Cutter
 import com.dchernykh.racegpstracker.send.Exchanges
+import com.dchernykh.racegpstracker.send.HelpCalls
+import com.dchernykh.racegpstracker.send.HelpSender
 import com.dchernykh.racegpstracker.send.Networks
 import com.dchernykh.racegpstracker.send.PhoneLink
 import com.dchernykh.racegpstracker.send.Sender
@@ -33,8 +35,13 @@ class TrackerApp : Application() {
     val client: TrackerClient by lazy { TrackerClient(BuildConfig.SITE_URL, ::language) }
     val cutter: Cutter by lazy { Cutter(db) { settings.source } }
     val exchanges: Exchanges by lazy { Exchanges(db, cutter) }
+    val networks: Networks by lazy { Networks(this) }
     val sender: Sender by lazy {
-        Sender(db, exchanges, client, PhoneLink(Networks(this)), SystemClock::elapsedRealtime) { settings.now() }
+        Sender(db, exchanges, client, PhoneLink(networks), SystemClock::elapsedRealtime) { settings.now() }
+    }
+    val calls: HelpCalls by lazy { HelpCalls(db, SystemClock::elapsedRealtime) { settings.now() } }
+    val help: HelpSender by lazy {
+        HelpSender(db, calls, exchanges, client, PhoneLink(networks))
     }
 
     /** The app's language for the site's words: ru, kk, else en. */

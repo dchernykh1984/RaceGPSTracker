@@ -67,6 +67,17 @@
                 android:value="Sends a race rider's recorded track and calls for help to the event's site" />
         </service>
 
+        <!-- WorkManager runs an expedited call's work as its own foreground service on Android
+             7-11; that service declares the type it starts with (R7). -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="specialUse"
+            tools:node="merge">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Sends a race rider's call for help to the event's site" />
+        </service>
+
         <receiver
             android:name=".send.SendAlarm"
             android:exported="false" />

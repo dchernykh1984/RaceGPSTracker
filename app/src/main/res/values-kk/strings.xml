@@ -5,6 +5,7 @@
     <string name="channel_notices">Хабарландырулар</string>
     <string name="recording_title">Сапар жазылып жатыр</string>
     <string name="sending_title">Сапар жіберіліп жатыр</string>
+    <string name="help_title">Көмек шақыруы жіберілуде</string>
     <string name="recording_stopped">Жазу тоқтады — жалғастыру үшін басыңыз</string>
     <string name="location_off">Геолокация өшірулі — оны қосыңыз</string>
     <string name="permission_gone">Геолокацияға рұқсат алынды — оны беру үшін басыңыз</string>

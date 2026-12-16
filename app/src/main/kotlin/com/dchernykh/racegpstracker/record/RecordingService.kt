@@ -14,16 +14,18 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import com.dchernykh.racegpstracker.R
 import com.dchernykh.racegpstracker.TrackerApp
-import com.dchernykh.racegpstracker.send.Networks
 import com.dchernykh.racegpstracker.send.SendAlarm
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -39,8 +41,11 @@ class RecordingService : LifecycleService() {
     private val ticks = Channel<Unit>(Channel.CONFLATED)
     private var listening: LocationListener? = null
     private var unwatch: () -> Unit = {}
+    private var waker: Job? = null
     private val wake by lazy {
-        (getSystemService(POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tracker:send")
+        (getSystemService(POWER_SERVICE) as PowerManager)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tracker:send")
+            .apply { setReferenceCounted(false) } // each pass refreshes or lets it go
     }
 
     override fun onCreate() {
@@ -51,13 +56,16 @@ class RecordingService : LifecycleService() {
         lifecycleScope.launch { record(app) }
         lifecycleScope.launch(Dispatchers.IO) { send(app) }
         unwatch =
-            Networks(this).watch {
+            app.networks.watch {
                 app.sender.linkBack()
                 ticks.trySend(Unit)
             }
     }
 
-    /** The fixes one after another, each in Room before the next (FR-004); the pace looked at each. */
+    /**
+     * The fixes one after another, each in Room before the next (FR-004), each the open calls' newer
+     * place (R7); the pace looked at each.
+     */
     private suspend fun record(app: TrackerApp) {
         for (fix in fixes) {
             for (ride in app.db.rides().recording()) {
@@ -67,11 +75,17 @@ class RecordingService : LifecycleService() {
                     else -> Unit
                 }
             }
+            app.calls.fix(fix)
             ticks.trySend(Unit)
         }
     }
 
-    /** The sender's loop, apart from the recording (FR-007): ends with the service when nothing is left. */
+    /**
+     * The senders' loop, apart from the recording (FR-007): the track's and the calls'. Not
+     * recording, a wake lock holds through a burst, and until the site says `received` of a call
+     * (R7); the satellites are let go once no ride records and every call has a fresh place; the
+     * service ends when nothing is left.
+     */
     private suspend fun send(app: TrackerApp) {
         for (tick in ticks) {
             val recording =
@@ -79,22 +93,40 @@ class RecordingService : LifecycleService() {
                     .rides()
                     .recording()
                     .isNotEmpty()
-            if (!recording) withContext(Dispatchers.Main) { if (listening != null) onlySending() }
-            val awake = !recording && !wake.isHeld
-            if (awake) wake.acquire(BURST_MS) // a slow request never sleeps mid-way
-            val next =
-                try {
-                    app.sender.tick()
-                } finally {
-                    if (awake && wake.isHeld) wake.release()
-                }
+            val listens = recording || app.calls.wantsFix()
+            // No ride records and every call has a fresh place: the satellites let go, the notice says it only sends.
+            if (!listens &&
+                withContext(Dispatchers.Main) { stopListening() }
+            ) {
+                Notices.show(this, R.string.sending_title)
+            }
+            if (!recording) wake.acquire(if (app.calls.unreceived()) CALL_HOLD_MS else BURST_MS)
+            val next = listOfNotNull(app.sender.tick(), app.help.tick()).minOrNull()
+            val calling = app.calls.unreceived()
+            if (!recording && !calling && wake.isHeld) wake.release()
             when {
-                next == null && !recording -> {
+                next == null && !listens -> {
                     ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
                     stopSelf()
                 }
-                next != null && !recording -> SendAlarm.at(this, next)
+                next != null && !recording -> wait(next, calling)
             }
+        }
+    }
+
+    /** The next pass: by an alarm allowed while idle, and while a call's lock holds by a delay too. */
+    private fun wait(
+        next: Long,
+        awake: Boolean,
+    ) {
+        SendAlarm.at(this, next)
+        waker?.cancel()
+        if (awake) {
+            waker =
+                lifecycleScope.launch {
+                    delay(next - SystemClock.elapsedRealtime())
+                    ticks.trySend(Unit)
+                }
         }
     }
 
@@ -105,15 +137,22 @@ class RecordingService : LifecycleService() {
     ): Int {
         super.onStartCommand(intent, flags, startId)
         val fromScreen = intent?.action == ACTION_RECORD
+        val forHelp = intent?.action == ACTION_HELP
         val permitted = locationPermitted(this)
-        val records = permitted && (fromScreen || Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q)
-        if (!foreground(records)) return START_NOT_STICKY
+        val records = permitted && (fromScreen || forHelp || Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q)
+        val title =
+            when {
+                forHelp -> R.string.help_title
+                records -> R.string.recording_title
+                else -> R.string.sending_title
+            }
+        if (!foreground(records, title)) return START_NOT_STICKY
         TrackerApp.of(this).sender.now()
         ticks.trySend(Unit)
         if (records) {
             if (fromScreen) TrackerApp.of(this).recorder.breakNext() // Start again: after a break
             listen()
-        } else {
+        } else if (!forHelp) {
             stopListening()
             Notices.post(this, if (permitted) R.string.recording_stopped else R.string.permission_gone)
         }
@@ -126,7 +165,10 @@ class RecordingService : LifecycleService() {
      * load on the older phones this app runs on, so it is told by its type inside.
      */
     @Suppress("InstanceOfCheckForException")
-    private fun foreground(records: Boolean): Boolean {
+    private fun foreground(
+        records: Boolean,
+        title: Int,
+    ): Boolean {
         val type =
             when {
                 records -> ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
@@ -134,7 +176,6 @@ class RecordingService : LifecycleService() {
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
                 else -> 0
             }
-        val title = if (records) R.string.recording_title else R.string.sending_title
         return try {
             ServiceCompat.startForeground(this, Notices.RECORDING_ID, Notices.ongoing(this, title), type)
             true
@@ -162,16 +203,12 @@ class RecordingService : LifecycleService() {
         if (!manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) Notices.post(this, R.string.location_off)
     }
 
-    private fun stopListening() {
-        val listener = listening ?: return
+    /** True when it was listening. */
+    private fun stopListening(): Boolean {
+        val listener = listening ?: return false
         (getSystemService(LOCATION_SERVICE) as LocationManager).removeUpdates(listener)
         listening = null
-    }
-
-    /** No ride records any more: the satellites let go, the notice says it only sends. */
-    private fun onlySending() {
-        stopListening()
-        Notices.show(this, R.string.sending_title)
+        return true
     }
 
     private fun stopRecording(text: Int) {
@@ -215,6 +252,8 @@ class RecordingService : LifecycleService() {
 
     companion object {
         const val ACTION_RECORD = "com.dchernykh.racegpstracker.RECORD"
+        const val ACTION_HELP = "com.dchernykh.racegpstracker.HELP"
+        const val CALL_HOLD_MS = 10 * 60_000L
         const val FIX_EVERY_MS = 1000L
 
         const val BURST_MS = 3 * 60_000L
@@ -237,6 +276,17 @@ class RecordingService : LifecycleService() {
             ContextCompat.startForegroundService(
                 context,
                 Intent(context, RecordingService::class.java).setAction(ACTION_RECORD),
+            )
+        }
+
+        /**
+         * A call pressed, the app on screen (R7): the service for the call -- listening for a fresh
+         * place where the location may be had, else as special use -- or the running one woken.
+         */
+        fun help(context: Context) {
+            ContextCompat.startForegroundService(
+                context,
+                Intent(context, RecordingService::class.java).setAction(ACTION_HELP),
             )
         }
 
