@@ -1,4 +1,12 @@
 <resources>
     <string name="app_name">Жарыстың GPS-трекері</string>
     <string name="version">Нұсқа %1$s</string>
+    <string name="channel_recording">Жазу</string>
+    <string name="channel_notices">Хабарландырулар</string>
+    <string name="recording_title">Сапар жазылып жатыр</string>
+    <string name="sending_title">Сапар жіберіліп жатыр</string>
+    <string name="recording_stopped">Жазу тоқтады — жалғастыру үшін басыңыз</string>
+    <string name="location_off">Геолокация өшірулі — оны қосыңыз</string>
+    <string name="permission_gone">Геолокацияға рұқсат алынды — оны беру үшін басыңыз</string>
+    <string name="storage_full">Жад толды: жазу тоқтады</string>
 </resources>

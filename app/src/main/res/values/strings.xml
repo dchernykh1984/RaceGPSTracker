@@ -1,4 +1,12 @@
 <resources>
     <string name="app_name">Race GPS Tracker</string>
     <string name="version">Version %1$s</string>
+    <string name="channel_recording">Recording</string>
+    <string name="channel_notices">Notices</string>
+    <string name="recording_title">Recording the ride</string>
+    <string name="sending_title">Sending the ride</string>
+    <string name="recording_stopped">Recording stopped — tap to go on</string>
+    <string name="location_off">Location is off — turn it on</string>
+    <string name="permission_gone">Location permission taken away — tap to give it</string>
+    <string name="storage_full">Storage full: recording stopped</string>
 </resources>
