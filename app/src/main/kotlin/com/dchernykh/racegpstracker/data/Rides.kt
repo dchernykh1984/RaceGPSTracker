@@ -1,0 +1,54 @@
+package com.dchernykh.racegpstracker.data
+
+import androidx.room.withTransaction
+
+/** The ride's moves the rider makes and the site's end makes (data-model.md, R2, R3). */
+object Rides {
+    /**
+     * Start, or Start again after End: recording, the word of a finish and of a whole track taken
+     * back, and an end known only once the site gives it since this Start.
+     */
+    suspend fun start(
+        db: TrackerDatabase,
+        rideId: Long,
+        now: Long,
+    ): Ride? =
+        db.withTransaction {
+            val ride = db.rides().get(rideId) ?: return@withTransaction null
+            val started =
+                ride.copy(
+                    state = RideState.RECORDING,
+                    startedAt = ride.startedAt ?: now,
+                    endedAt = null,
+                    finishedPieces = null,
+                    finishedTold = false,
+                    whole = false,
+                    endsKnown = false,
+                )
+            db.rides().update(started)
+            started
+        }
+
+    /** End: recording stops; the cutter cuts what is left and says the last number (R3). */
+    suspend fun end(
+        db: TrackerDatabase,
+        rideId: Long,
+        now: Long,
+    ): Ride? =
+        db.withTransaction {
+            val ride = db.rides().get(rideId) ?: return@withTransaction null
+            if (ride.state != RideState.RECORDING) return@withTransaction ride
+            val ended = ride.copy(state = RideState.ENDED, endedAt = now)
+            db.rides().update(ended)
+            ended
+        }
+
+    /**
+     * Whether the event's end has passed at moment [t], by the satellites' time or the clock set
+     * right: only an end the site gave since this Start counts (R2).
+     */
+    fun past(
+        ride: Ride,
+        t: Long,
+    ): Boolean = ride.state == RideState.RECORDING && ride.endsKnown && ride.endsAt != null && t >= ride.endsAt
+}
