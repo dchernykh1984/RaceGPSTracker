@@ -50,12 +50,23 @@
 | --- | --- | --- |
 | id | text | the call's own id |
 | ride_id | Long | the ride whose key carries it (R7) |
-| t | Long (ms) | when pressed |
+| t | Long (ms) | when pressed, by the rule of a position's `t` (R7) |
 | place_sent_t | Long (ms), null | the time of the place last sent for the call: a newer fix after an old place or none is sent at once (R7) |
 | lat, lon, place_t | | where, and that fix's own time (the best fix, R7); every request of the call sends the newest place the phone has |
 | called_off | Boolean | the rider's word |
 | received, off_received, answered | Boolean | the site's answers |
 | last_try_at | Long (ms), null | the last request for it by the service or the work, by `elapsedRealtime` and the clock: the other sender skips a minute after it (R7) |
+
+## SignIn
+
+At most one row: the app's own "Sign in" in progress (R6). A new "Sign in" replaces it; one exchange deletes it,
+right or wrong.
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| verifier | text | the PKCE verifier, sent only with a code whose link carries `state` |
+| state | text | random, given to the site's sign-in and back in its return link |
+| made_at | Long (ms) | when the "Sign in" began; no limit is read from it (R6) |
 
 ## Settings
 

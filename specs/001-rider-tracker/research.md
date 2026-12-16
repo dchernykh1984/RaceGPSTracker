@@ -30,12 +30,15 @@ checked on phones in the slice that needs them.
 
 - **Decision**: a foreground service of the types location and, where the system has it, special use -- as
   ChronometerAndroid declares its own --, started from the app's screen by "Start"; its notification shows what it
-  does. Each fix goes into Room in its own transaction before the next is asked for; the database is opened in WAL
-  (set explicitly: Room picks another on phones with little memory) with `synchronous=FULL`, so a committed
-  position survives a power cut (to prove by cutting a phone's power). Room runs over Android's own SQLite, its
-  framework open helper, with the PRAGMA in the database's open callback -- not over a bundled SQLite driver, on
-  which Room 2.8.5 sets `synchronous = NORMAL` itself on every WAL connection (checked in its bytecode) --, and a test
-  reads `PRAGMA synchronous` back as 2 (FULL) from the database the positions are written through. The
+  does. Each fix goes into Room in its own transaction before the next is asked for; the database keeps a rollback
+  journal (`JournalMode.TRUNCATE`, set explicitly) with `synchronous=FULL`, so a committed position survives a power
+  cut (to prove by cutting a phone's power). Without WAL Android gives the database one connection, the one that
+  writes, so the PRAGMA run in the database's open callback is that connection's own. In WAL it would not be sure
+  to be: SQLite counts the PRAGMA read-only, Android may run a read-only statement on a reading connection of its
+  pool, and the writes would keep the system's WAL setting, NORMAL on recent Android. One position a second makes
+  the one connection no bottleneck. Room runs over Android's own SQLite, its framework open helper -- not over a
+  bundled SQLite driver, on which Room 2.8.5 sets `synchronous = NORMAL` itself (checked in its bytecode) --, and a
+  test reads `PRAGMA synchronous` back as 2 (FULL) inside a write transaction. The
   ride's state (waiting, recording, ended) is in Room. A position that cannot be saved -- the storage full --
   stops the recording with the notice "Storage full", never a crash of the service; the backlog waits for room.
 - **After a kill**: the service asks to be started again (`START_STICKY`). Whether a service started again can
@@ -265,8 +268,10 @@ checked on phones in the slice that needs them.
     key the site answers 401 or 403 -- under a 403 the call is still tried at its own pace (R4), as an editor may
     undo the rejection.
   - **Recording or not**: when the service is not running, the press -- the app on screen -- starts it for the call
-    alone, as special use where the location permission is not granted: it takes a fix, waiting up to 20 s, holds
-    a partial wake lock until the site says `received`, and sends the call in a request of its own with the newest
+    alone, as special use where the location permission is not granted: it listens for the satellites from the
+    press until a fix under a minute old comes, however long that takes -- a cold start, a gorge, a forest --, each
+    newer fix becoming the call's kept place, which the work sends too; it holds a partial wake lock until the site
+    says `received` (or answers 403: the call then goes every five minutes, by the alarm, the lock let go), and sends the call in a request of its own with the newest
     position until then; afterwards every five minutes, by an alarm allowed while idle (in Doze as often as Doze
     allows), until it says `answered` -- or, called off, `called_off`: the call settled --, at most until a day after
     the event's end; then the service for the call alone stops. Every press also enqueues a WorkManager work
@@ -293,8 +298,12 @@ checked on phones in the slice that needs them.
     no place or one older than a minute at the press, the first newer place sends one more mail with it
     (cycling-site R12, as this plan's review asked, 2026-12-16).
   - **Data**: a call's request is about 1 KB with its headers on a kept connection, about 5 KB with a new TLS
-    handshake: sent every minute until `received`, some 60 KB an hour on the satellite SIM; afterwards every five
-    minutes, some 12 KB an hour.
+    handshake: sent every minute until `received`, some 60 KB an hour on the satellite SIM; afterwards, and while
+    the site answers 403, every five minutes, some 12 KB an hour.
+  - **Its moment**: a call's `t` follows the rule of a position's `t` -- the satellites' time, else the phone's
+    clock set right by its last known difference from the satellites' --, so the site compares the press with the
+    place's `t` on one clock. The phone's own "older than a minute at the press" compares the fix's elapsed-realtime
+    moment (`Location.getElapsedRealtimeNanos`) with the press's, never two clocks.
   - The site keeps one call for its id (cycling-site research R12), so a repeat changes nothing.
   - **The screen** says "not delivered yet", "delivered", "answered", and the same of a calling off. It names
     the emergency number from the phone's own list where Android gives it without another permission, else 112,
