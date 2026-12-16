@@ -86,7 +86,7 @@ class RideFiles(
         val handle: String,
     ) {
         var unsynced = 0
-        var scannedAt = Long.MIN_VALUE
+        var scannedAt = -SCAN_EVERY_MS // the first line listed at once; MIN_VALUE would overflow the difference
     }
 
     private val opened = mutableMapOf<Long, Opened>()
