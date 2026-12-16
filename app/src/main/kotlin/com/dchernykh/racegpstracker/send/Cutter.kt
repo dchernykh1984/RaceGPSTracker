@@ -60,11 +60,6 @@ class Cutter(
             }
         }
 
-    /** End with nothing to cut: the last number said at once, once the site gave its numbers (R3). */
-    suspend fun settle(rideId: Long) {
-        cut(rideId, good = false)
-    }
-
     companion object {
         const val MINUTE = 60
         const val MOST = 600

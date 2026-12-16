@@ -78,11 +78,8 @@ class Exchanges(
             return Request(ride.key, body, finished = finished)
         }
         val piece = waiting(ride.id, now) ?: cutter.cut(ride.id, good)
-        if (piece == null) {
-            // End with nothing to cut says its last number at once (R3).
-            if (ride.state == RideState.ENDED) cutter.settle(ride.id)
-            return Request(ride.key, body)
-        }
+        // Nothing to cut: the cut itself said an ended ride's last number (R3).
+        if (piece == null) return Request(ride.key, body)
         body.put("piece", JSONObject(piece.body))
         return Request(ride.key, body, pieceSeq = piece.seq)
     }
