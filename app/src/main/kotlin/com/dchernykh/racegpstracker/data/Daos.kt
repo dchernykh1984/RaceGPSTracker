@@ -31,6 +31,10 @@ interface RideDao {
     @Query("SELECT * FROM rides ORDER BY id DESC")
     suspend fun all(): List<Ride>
 
+    /** The app updated: pieces a 400 held are tried at once (R4). */
+    @Query("UPDATE rides SET blocked_since = 0 WHERE blocked = '${Blocked.UPDATE}'")
+    suspend fun retryAfterUpdate()
+
     @Query("SELECT * FROM rides ORDER BY id DESC")
     fun observe(): Flow<List<Ride>>
 }

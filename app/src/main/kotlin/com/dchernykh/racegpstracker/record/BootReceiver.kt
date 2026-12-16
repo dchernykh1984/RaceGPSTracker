@@ -4,13 +4,14 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.dchernykh.racegpstracker.TrackerApp
+import com.dchernykh.racegpstracker.send.SendAfterRide
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
  * The phone's start and the app's own update (R2): a ride that was recording goes on -- recording on
- * Android 7-10, its notice from 11.
+ * Android 7-10, its notice from 11; after an update the pieces a 400 held are tried at once (R4).
  */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(
@@ -21,15 +22,12 @@ class BootReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                if (TrackerApp
-                        .of(context)
-                        .db
-                        .rides()
-                        .recording()
-                        .isNotEmpty()
-                ) {
-                    RecordingService.resume(context)
+                val rides = TrackerApp.of(context).db.rides()
+                if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+                    rides.retryAfterUpdate()
+                    SendAfterRide.enqueue(context)
                 }
+                if (rides.recording().isNotEmpty()) RecordingService.resume(context)
             } finally {
                 pending.finish()
             }
