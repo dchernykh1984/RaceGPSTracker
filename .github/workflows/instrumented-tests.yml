@@ -3,9 +3,14 @@ name: Instrumented tests
 # Runs the Compose UI tests on emulators of the Android versions the plan names
 # (specs/001-rider-tracker): 7.0 for the oldest phones and the public-folder file,
 # 10 for the first MediaStore one, 14 for the newest foreground-service rules.
+# On main too: setup-gradle writes its cache only there, and a pull request then
+# reads the plugins and libraries from it rather than from Maven Central, whose 429s
+# failed the emulator jobs that each downloaded everything again.
 on:
   workflow_dispatch:
   pull_request:
+    branches: [main]
+  push:
     branches: [main]
 
 permissions:
@@ -42,6 +47,10 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: gradle/actions/setup-gradle@v6
+      # Built before the emulator starts: a download that fails is a failed build, and the
+      # emulator's minutes are spent on the tests alone.
+      - name: Build the app and its tests
+        run: ./gradlew assembleDebug assembleDebugAndroidTest
       - name: ${{ matrix.name }} instrumented tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
