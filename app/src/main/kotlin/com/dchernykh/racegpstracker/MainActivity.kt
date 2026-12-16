@@ -1,43 +1,205 @@
 package com.dchernykh.racegpstracker
 
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import com.dchernykh.racegpstracker.data.Ride
+import com.dchernykh.racegpstracker.record.RecordingService
+import com.dchernykh.racegpstracker.record.RideActions
+import com.dchernykh.racegpstracker.signin.Opened
+import com.dchernykh.racegpstracker.ui.Actions
+import com.dchernykh.racegpstracker.ui.Shown
+import com.dchernykh.racegpstracker.ui.SystemSettings
+import com.dchernykh.racegpstracker.ui.TrackerScreen
+import com.dchernykh.racegpstracker.ui.Warning
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 
-/** The app's one screen for now: its name and version, until recording comes (specs/001-rider-tracker). */
+/**
+ * The app's one screen and what it needs of Android: the site's link opened (R6), the permissions at
+ * Start, the settings that would stop the app (FR-020), the agreement (FR-002), sharing the file (FR-016).
+ */
 class MainActivity : ComponentActivity() {
+    private val app by lazy { TrackerApp.of(this) }
+    private val shown = mutableStateOf(Shown())
+    private var starting: Long? = null
+    private val permissions =
+        registerForActivityResult(RequestMultiplePermissions()) {
+            refresh()
+            val id = starting ?: return@registerForActivityResult
+            starting = null
+            if (RecordingService.locationPermitted(
+                    this,
+                )
+            ) {
+                lifecycleScope.launch { RideActions.start(this@MainActivity, id) }
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        open(intent)
+        watch()
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    MainScreen(version = BuildConfig.VERSION_NAME)
+                    TrackerScreen(shown.value, app.language(), BuildConfig.VERSION_NAME, actions)
                 }
             }
         }
     }
-}
 
-@Composable
-fun MainScreen(version: String) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(text = stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
-        Text(text = stringResource(R.string.version, version), style = MaterialTheme.typography.bodyMedium)
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        open(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refresh()
+    }
+
+    /** The rides, their counts and the calls as Room has them; the clock and the battery each half minute. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private fun watch() {
+        val db = app.db
+        lifecycleScope.launch {
+            db
+                .rides()
+                .observe()
+                .flatMapLatest { rides ->
+                    val counts = rides.map { ride -> db.positions().observeCounts(ride.id) }
+                    val all = if (counts.isEmpty()) flowOf(emptyList()) else combine(counts) { it.toList() }
+                    all.combine(db.help().observe()) { list, calls ->
+                        Triple(rides, rides.map { it.id }.zip(list).toMap(), calls)
+                    }
+                }.collect { (rides, counts, calls) ->
+                    shown.value =
+                        shown.value.copy(rides = rides, counts = counts, calls = calls, now = app.settings.now())
+                }
+        }
+        lifecycleScope.launch {
+            while (true) {
+                delay(REFRESH_MS)
+                refresh()
+            }
+        }
+    }
+
+    private fun refresh() {
+        shown.value =
+            shown.value.copy(
+                warnings = SystemSettings.warnings(this),
+                battery = app.battery(),
+                now = app.settings.now(),
+            )
+    }
+
+    /** The site's link: a key for the event's ride, the agreement asked when not given yet (R6, FR-002). */
+    private fun open(intent: Intent?) {
+        val link = intent?.data ?: return
+        lifecycleScope.launch {
+            when (val opened = app.signIns.open(link)) {
+                is Opened.Ride -> {
+                    note(R.string.signed_in)
+                    if (opened.agree) shown.value = shown.value.copy(agreeing = app.db.rides().get(opened.rideId))
+                    // The first key taken: the setting that would stop the app in the background (R2).
+                    if (Warning.BATTERY in SystemSettings.warnings(this@MainActivity)) actions.fix(Warning.BATTERY)
+                }
+                Opened.Refused -> note(R.string.link_refused)
+                Opened.NoAnswer -> note(R.string.link_no_answer)
+                Opened.NotOurs -> Unit
+            }
+        }
+    }
+
+    private fun note(text: Int) {
+        shown.value = shown.value.copy(note = text)
+    }
+
+    /** What the screen asks for: what needs permissions, the database or other apps. */
+    private val actions =
+        object : Actions {
+            override fun signIn() {
+                lifecycleScope.launch {
+                    startActivity(Intent(Intent.ACTION_VIEW, app.signIns.begin(app.language(), app.settings.now())))
+                }
+            }
+
+            /** Start: the agreement first, then the location (and notifications) asked, then the ride (R2). */
+            override fun start(ride: Ride) {
+                if (!ride.agreed) {
+                    shown.value = shown.value.copy(agreeing = ride)
+                    return
+                }
+                val context = this@MainActivity
+                val missing =
+                    SystemSettings.needed().filter {
+                        ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
+                    }
+                if (missing.isEmpty()) {
+                    lifecycleScope.launch { RideActions.start(context, ride.id) }
+                } else {
+                    starting = ride.id
+                    permissions.launch(missing.toTypedArray())
+                }
+            }
+
+            override fun end(ride: Ride) {
+                lifecycleScope.launch { RideActions.end(this@MainActivity, ride.id) }
+            }
+
+            override fun agree(
+                ride: Ride,
+                yes: Boolean,
+            ) {
+                shown.value = shown.value.copy(agreeing = null)
+                if (!yes) return
+                lifecycleScope.launch {
+                    val kept = app.db.rides().get(ride.id) ?: return@launch
+                    app.db.rides().update(kept.copy(agreed = true))
+                }
+            }
+
+            override fun help() {
+                lifecycleScope.launch {
+                    val pressed = RideActions.help(this@MainActivity)
+                    when {
+                        pressed == null -> note(R.string.help_no_one)
+                        !pressed.second -> note(R.string.help_memory)
+                    }
+                }
+            }
+
+            override fun callOff(id: String) {
+                lifecycleScope.launch { RideActions.callOff(this@MainActivity, id) }
+            }
+
+            override fun share(ride: Ride) = SystemSettings.share(this@MainActivity, ride)
+
+            override fun fix(warning: Warning) {
+                if (warning == Warning.LOCATION) {
+                    permissions.launch(SystemSettings.needed().toTypedArray())
+                } else {
+                    SystemSettings.open(this@MainActivity, warning)
+                }
+            }
+        }
+
+    private companion object {
+        const val REFRESH_MS = 30_000L
     }
 }

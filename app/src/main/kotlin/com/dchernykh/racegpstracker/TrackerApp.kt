@@ -23,6 +23,7 @@ import com.dchernykh.racegpstracker.send.HelpSender
 import com.dchernykh.racegpstracker.send.Networks
 import com.dchernykh.racegpstracker.send.PhoneLink
 import com.dchernykh.racegpstracker.send.Sender
+import com.dchernykh.racegpstracker.signin.SignIns
 import java.io.File
 import java.util.Locale
 
@@ -39,6 +40,7 @@ class TrackerApp : Application() {
     val sender: Sender by lazy {
         Sender(db, exchanges, client, PhoneLink(networks), SystemClock::elapsedRealtime) { settings.now() }
     }
+    val signIns: SignIns by lazy { SignIns(db, settings, client, BuildConfig.SITE_URL) }
     val calls: HelpCalls by lazy { HelpCalls(db, SystemClock::elapsedRealtime) { settings.now() } }
     val help: HelpSender by lazy {
         HelpSender(db, calls, exchanges, client, PhoneLink(networks))
@@ -65,7 +67,7 @@ class TrackerApp : Application() {
         }
 
     /** The battery in per cent, -1 when the phone does not say (the contract's rule). */
-    private fun battery(): Int =
+    fun battery(): Int =
         (getSystemService(Context.BATTERY_SERVICE) as BatteryManager)
             .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
             .takeIf { it in 0..100 } ?: -1

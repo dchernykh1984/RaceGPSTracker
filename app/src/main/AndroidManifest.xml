@@ -82,6 +82,17 @@
             android:name=".send.SendAlarm"
             android:exported="false" />
 
+        <!-- The ride's file shared before Android 10, where it is a plain file (R5). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_files" />
+        </provider>
+
         <!-- The app may use a constrained satellite network, as Android's guide says (R4). -->
         <meta-data
             android:name="android.telephony.PROPERTY_SATELLITE_DATA_OPTIMIZED"
