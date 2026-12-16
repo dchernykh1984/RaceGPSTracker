@@ -15,10 +15,11 @@
 | ends_known | Boolean | the site gave `ends_at` since this Start: only then does the recording stop by it (R2) |
 | state | waiting / recording / ended | waiting: the key taken, not started; Start after End: recording again, `finished_pieces`, `finished_told`, `whole` and `ends_known` cleared |
 | next_seq | Int | the next piece's number, from 1; changed only in the transaction that cuts a piece; set to the larger of its own and one above the site's highest before the ride's first cut (R3) |
+| first_seq | Int, null | the number of the ride's first cut piece: 1, or above the site's highest after a database lost (R3); the answer's ranges must name every number from it to `finished_pieces` before `whole` ends the sending (R4) |
 | started_at, ended_at | Long (ms) | |
 | finished_pieces | Int, null | the last piece's number, set when the last position of an ended ride is cut; sent until the site answers `finished: true` |
-| finished_told | Boolean | the site answered `finished: true` |
-| whole | Boolean | the site said it holds every piece |
+| finished_told | Boolean | the site answered `finished: true` since the last End |
+| whole | Boolean | the site said it holds every piece, and its ranges named every number from `first_seq` to `finished_pieces` (R4) |
 
 ## Position
 
@@ -49,7 +50,8 @@
 | --- | --- | --- |
 | id | text | the call's own id |
 | ride_id | Long | the ride whose key carries it (R7) |
-| t, lat, lon | | when pressed, where (the best fix, R7) |
+| t | Long (ms) | when pressed |
+| lat, lon, place_t | | where, and that fix's own time (the best fix, R7); every request of the call sends the newest place the phone has |
 | called_off | Boolean | the rider's word |
 | received, off_received, answered | Boolean | the site's answers |
 | last_try_at | Long (ms), null | the last request for it by the service or the work, by `elapsedRealtime` and the clock: the other sender skips a minute after it (R7) |

@@ -160,9 +160,10 @@ reads it as that rider's track.
   its own that sends that rider's positions, tracks and calls and that the rider can take back on the site --
   nothing that opens the account. The ways in (the maintainer, 2026-12-14: "it suits; we will put it right by
   what real use shows"): the event's page has a button "Ride with the tracker" -- on the rider's own phone,
-  signed in to the site, one tap opens the app tied to that event; for another phone the page shows a code the
-  app scans; and the app has a "Sign in" that opens the site's sign-in, then the rider's events. Nothing is
-  typed but the site's own sign-in.
+  signed in to the site, one tap opens the app tied to that event; for another phone the page gives the same
+  address, which the rider sends to that phone (a messenger) and opens there -- and, once the site draws one (the
+  maintainer's decision on its QR library), a code the app scans; and the app has a "Sign in" that opens the
+  site's sign-in, then the rider's events. Nothing is typed but the site's own sign-in.
 - **FR-002**: Before the first ride of an event the app MUST say who will see where the rider is and take the
   rider's agreement; without it nothing is sent.
 - **FR-003**: Recording MUST go on with the screen off, in a pocket, through other apps, shown by an ongoing

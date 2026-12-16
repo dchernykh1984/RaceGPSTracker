@@ -93,8 +93,8 @@ app/src/main/kotlin/<package>/
   send/HelpWork.kt               the call's fallback: WorkManager, from every press and the phone's start, first run expedited
   net/TrackerClient.kt           the site's operations (keys, exchange, state), HttpURLConnection as ChronometerAndroid
   file/RideFile.kt               the ride's file in Downloads, appended and flushed
-  signin/                        the app link, the code scanned on the app's own screen (CameraX, ZXing core), the
-                                 site's sign-in with PKCE
+  signin/                        the app link; the site's sign-in with PKCE and its `state` (R6); the scanner
+                                 screen (CameraX, ZXing core) only once the site draws its code
   ui/                            start, the agreement, recording, sending, help, settings
 app/src/main/AndroidManifest.xml the foreground service's types, location and special use; the permissions of R1;
                                  the receivers of the phone's start and of the app's update; the app link (the site
@@ -112,7 +112,7 @@ app/src/main/res/values*/        three languages
 | --- | --- | --- | --- |
 | 1 | The repository, made like ChronometerAndroid's: agents' guide, skills, hooks, its CI gates (ktlint, detekt, lint, kover, unit and instrumented tests, CodeQL, osv-scan, actionlint, commitizen, pre-commit with the ASCII check, Gradle lockfiles), release-please, Spec Kit with this specification; an app that builds | -- | the repository from the maintainer |
 | 2 | Recording: the service, Room, the break flag, the ride's file, picking the ride up after a restart | US1, US3, US5; FR-003..FR-006, FR-012, FR-016, FR-019..FR-021 | -- |
-| 3 | Signing in: the app link, the scanned code, the site's sign-in; the agreement; the key | FR-001, FR-002 | the site's slice 2 |
+| 3 | Signing in: the app link, another phone's address, the site's sign-in with its `state`; the agreement; the key | FR-001, FR-002 | the site's slice 2 |
 | 4 | Sending: pieces, the exchange, the answers, backoff, the constrained network, after the ride | US2; FR-007..FR-011, FR-013, FR-014 | the site's slice 3 |
 | 5 | The help button | US4; FR-015 | the site's slice 7 |
 

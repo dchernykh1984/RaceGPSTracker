@@ -18,7 +18,8 @@ checked on phones in the slice that needs them.
   foreground service's special-use type (`FOREGROUND_SERVICE_SPECIAL_USE`, Android 14 and later) and the wake lock
   (`WAKE_LOCK`), as ChronometerAndroid's manifest has them; the request to be let off battery optimisation
   (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, so the app asks it directly, not through the list of every app); the
-  phone's start (`RECEIVE_BOOT_COMPLETED`); the camera, asked when the rider scans a code (R6); the storage
+  phone's start (`RECEIVE_BOOT_COMPLETED`); the camera only once the scanner is built, asked when the rider scans a
+  code (R6); the storage
   permission up to Android 9 for the ride's file. Not asked: background location, the phone's state.
 - **Why**: no Google Play services needed -- old phones and phones without them --, and the satellites' time is
   what the site counts with. The maintainer: the simpler the mechanism, the more reliable.
@@ -100,7 +101,10 @@ checked on phones in the slice that needs them.
   may span a break: the flag marks it.
 - **The site's numbers first**: a ride cuts its first piece -- after its first key, a new key, or a database lost
   and the rider signed in again -- only once an answer has come, and sets `next_seq` to the larger of its own and
-  one above the highest number that answer's `held`, `refused` and `waiting` name; every answer carries them.
+  one above the highest number that answer's `held`, `refused` and `waiting` name; every answer carries them. The
+  ride's first cut also sets `first_seq` to its own number: 1 for a ride the site held nothing of, above the site's
+  highest after a database lost -- whose pieces below it that the site never got are gone with it (R4 says what
+  ends the sending then).
 - **At End** the ride is marked ended and the cutter goes on cutting its positions by the link's rule as they are
   sent, the minimum of 60 dropped -- the last few positions are a piece too --; when the last is cut,
   `finished_pieces` is set to its number in the same transaction, and `finished` goes from then. With no position
@@ -126,14 +130,23 @@ checked on phones in the slice that needs them.
   chained after the run in progress -- KEEP would drop it while the work runs), while anything is unsent -- the ride's
   pieces and any call of its key --, until the site says `whole` and no call waits; then it stops, as the service
   does. The site's `whole` ends the sending only for an ended ride whose `finished` it has answered `true` since the
-  ride's last End: after Start again the site says `whole` from the earlier `finished` until a piece above it arrives
-  (its contract), so a recording ride, or one with positions not yet cut, sends on whatever `whole` says. Pieces waiting as `outside_days` are checked once a day after `whole` by a periodic work of their own while
+  ride's last End and whose answer's `held`, `refused` and `waiting` together name every number from the ride's
+  `first_seq` to its own `finished_pieces`: after Start again the site says `finished` and `whole` from the earlier
+  word until a piece above it arrives (its contract) -- and goes on saying them when it was too busy to take the new
+  word or piece (`later`, `busy`) --, so a recording ride, one with positions not yet cut, or one whose last number
+  the answer does not name, sends on whatever `whole` says. A ride cut after its phone's database was lost (R3)
+  never hears `whole` when the site lacks numbers below its `first_seq`: its sending ends when the answer names
+  every number from `first_seq` to `finished_pieces` and lacks none above `first_seq - 1`, and the screen says that
+  the part cut before the data was lost is not on the site. Pieces waiting as `outside_days` are checked once a day after `whole` by a periodic work of their own while
   the key lives. A 401 for the ride's key stops the service's sending and the works for that ride, and its
   recording stops at the last `ends_at` the site gave, whenever it gave it (with none, the rider is told to stop the
   ride by hand); at the phone's start a ride whose key is gone is ended (an End, R3) rather than started again, and the watchdog
-  passes it by. A ride whose pieces a 400 or a 403 blocks stops sending them alone: a service that only sends ends,
+  passes it by. A ride whose pieces a 400 blocks stops sending them alone: a service that only sends ends,
   the five-minute chain stops, and an hourly work tries them while the key lives; a service that records goes on
-  recording and sending the newest position and calls (constitution IV). Each ride sends
+  recording and sending the newest position and calls (constitution IV). A 403 -- the entry rejected -- refuses
+  every request of the key before any part is read: the service that records goes on recording and sends nothing,
+  the newest position and calls alike (a call's screen names the emergency number, R7); a service that only sends
+  ends; only the hourly work tries, while the key lives. Each ride sends
   with its own key. Every request carries `Accept-Language` with the app's language, and every body is gzipped (the
   site's contract).
 - **An exchange** begins with the newest position (FR-009), then the word `finished` with the last piece's number,
@@ -203,11 +216,24 @@ checked on phones in the slice that needs them.
 
 ## R6. Signing in
 
-- **Decision**: the three ways of the site's contract -- the event page's button (an app link of the site's own
-  address), the code the page shows (a QR code holding the same link: the app scans it itself, on a scanner screen
-  with ZXing's core library and no Play services -- many cameras of Android 7-8 read no QR codes --, and a camera
-  that reads them opens the same link), and the app's own "Sign in" (the site's sign-in in the browser, PKCE, back
-  by the same link). Nothing is typed but the site's own sign-in (the spec, FR-001). Each key is kept with its
+- **Decision**: the ways of the site's contract -- the event page's button (an app link of the site's own
+  address); for another phone, the same address the page gives, sent to that phone (a messenger) and opened there,
+  where the app link hands it to the app; and the app's own "Sign in" (the site's sign-in in the browser, PKCE, back
+  by the same link). Nothing is typed but the site's own sign-in (the spec, FR-001).
+  - **The code to scan**: the site draws none yet -- a QR library is a new dependency of the site, the
+    maintainer's decision. Once it does (the same link in a QR code), the app scans it on a screen of its own with
+    ZXing's core library and no Play services -- many cameras of Android 7-8 read no QR codes --, and a camera that
+    reads them opens the same link; the scanner, CameraX and the camera's permission are built only then.
+  - **The verifier**: the app's "Sign in" makes a PKCE verifier and a random `state`, keeps both in Room with their
+    moment -- a process killed while the rider signs in in the browser loses neither --, and opens the site's
+    sign-in with the challenge, the installation and the `state`, which the site gives back in its return link
+    (cycling-site, as this plan's review asked, 2026-12-16). The page's button and another phone's address carry
+    no `state`. The app sends the verifier only with a code whose link carries a `state` it keeps, under five
+    minutes old, and no verifier with any other code -- the site refuses a code sent with the wrong one, or with
+    one it does not need, and the code is spent on that try. One exchange clears the pair, right or wrong. A 400
+    -- the code used, too old or refused -- and an answer lost on the way lead the rider back to the page's button
+    or the "Sign in": a code is good once, and a key the site made for an answer the phone never got is replaced
+    by the next exchange (one key a phone an entry). Each key is kept with its
   ride in Room. Nothing of the app is backed up or carried to a new phone: `allowBackup=false`, as ChronometerAndroid
   has it, and `dataExtractionRules` that exclude everything from cloud backup and device transfer alike.
 - **A test site**: its address is set in the debug build, whose manifest names its host in an app-link filter of
@@ -243,7 +269,11 @@ checked on phones in the slice that needs them.
     maintenance window unless the app is let off battery optimisation, which the app therefore asks for when a key
     is first taken (R2) -- to prove with a still phone and the screen off.
   - **Its place**: the newest fix if it is under a minute old, else the one the service takes, else the best the
-    phone has (the fix's own time says how old it is).
+    phone has. Every request of a call -- the service's and the work's, before `received` and after it -- carries
+    the newest place the phone has as `now`, with that fix's own `t`, so a request that reaches the site first with
+    an old place, or none, is put right by the fresh fix the service takes: the site keeps the newest place a
+    call's requests bring, with its time, and the organizer's mail and pages say how old it is (cycling-site R12,
+    as this plan's review asked, 2026-12-16).
   - **Data**: a call's request is about 1 KB with its headers on a kept connection, about 5 KB with a new TLS
     handshake: sent every minute until `received`, some 60 KB an hour on the satellite SIM; afterwards every five
     minutes, some 12 KB an hour.
