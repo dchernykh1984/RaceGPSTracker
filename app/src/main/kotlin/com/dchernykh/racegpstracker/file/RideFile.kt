@@ -102,7 +102,10 @@ class RideFiles(
     ): Boolean =
         lock.withLock {
             // Off the main thread the service's loop runs on: a file is opened and written each second.
-            withContext(Dispatchers.IO) { runCatching { write(ride, position, elapsedMs) }.isSuccess }
+            withContext(Dispatchers.IO) {
+                // A write that failed part-way: opened again, its cut line is ended before the next.
+                runCatching { write(ride, position, elapsedMs) }.onFailure { opened.remove(ride.id) }.isSuccess
+            }
         }
 
     private suspend fun write(

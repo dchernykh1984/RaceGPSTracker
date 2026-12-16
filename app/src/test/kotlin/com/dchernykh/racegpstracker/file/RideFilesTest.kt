@@ -8,12 +8,16 @@ import com.dchernykh.racegpstracker.data.ride
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.File
+import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
 class RideFilesTest {
@@ -58,5 +62,39 @@ class RideFilesTest {
                 )
             }
             assertEquals(3, scanned.size) // at the first line, a minute later, two minutes later
+        }
+
+    /** A store whose [failAt]th append writes half its bytes and fails, as a storage full does. */
+    private class Breaking(
+        private val inner: TrackStore,
+        private val failAt: Int,
+    ) : TrackStore by inner {
+        var appends = 0
+
+        override fun append(
+            handle: String,
+            bytes: ByteArray,
+            sync: Boolean,
+        ) {
+            if (++appends == failAt) {
+                inner.append(handle, bytes.copyOf(bytes.size / 2), sync)
+                throw IOException("no space left")
+            }
+            inner.append(handle, bytes, sync)
+        }
+    }
+
+    @Test
+    fun aLineCutByAFailedWriteIsEndedBeforeTheNext() =
+        runBlocking {
+            val store = Breaking(FolderStore(folder.root), failAt = 3) // the header, a line, then half of one
+            val files = RideFiles(store, db) { "a1b2c3d4e5f6" }
+            val id = db.rides().insert(ride())
+            assertTrue(files.append(db.rides().get(id)!!, position(0), 0))
+            assertFalse(files.append(db.rides().get(id)!!, position(1), 1000))
+            assertTrue(files.append(db.rides().get(id)!!, position(2), 2000))
+            val lines = File(db.rides().get(id)!!.fileUri!!).readLines()
+            assertEquals(RideFiles.line(position(2)).trimEnd(), lines.last())
+            assertEquals(4, lines.size) // the header, the first, the cut one ended, the third
         }
 }
