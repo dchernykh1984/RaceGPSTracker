@@ -159,7 +159,8 @@ class HelpCalls(
 
         /**
          * Which key a call goes with (R7): the ride recording, else the one whose event is on
-         * [today], else the newest whose key is still good; null when none.
+         * [today], else the newest whose key is still good -- of the rides the rider agreed to be
+         * seen in, as nothing is sent without it (FR-002); null when none.
          */
         fun keyRide(
             rides: List<Ride>,
@@ -169,7 +170,7 @@ class HelpCalls(
             val good =
                 rides
                     .filter {
-                        it.key.isNotBlank() && it.blocked != Blocked.KEY_GONE
+                        it.agreed && it.key.isNotBlank() && it.blocked != Blocked.KEY_GONE
                     }.sortedByDescending { it.id }
             return good.firstOrNull { it.state == RideState.RECORDING }
                 ?: good.firstOrNull {
