@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,5 +39,19 @@ class TrackerDatabaseTest {
             // FULL: a committed position survives a power cut (R2). The journal's mode is a real
             // phone's: Robolectric's SQLite keeps its files in memory (the instrumented test).
             assertEquals(2, synchronous)
+        }
+
+    @Test
+    fun theFilesAddressAndTheAgreementTouchNothingElseOfTheRide() =
+        runBlocking {
+            val id = db.rides().insert(ride())
+            db.rides().update(db.rides().get(id)!!.copy(firstSeq = 4, lastAnswerAt = 9)) // an exchange's answer
+            db.rides().keepFile(id, "/rides/a.track.txt")
+            db.rides().agree(id)
+            val ride = db.rides().get(id)!!
+            assertEquals("/rides/a.track.txt", ride.fileUri)
+            assertTrue(ride.agreed)
+            assertEquals(4, ride.firstSeq)
+            assertEquals(9L, ride.lastAnswerAt)
         }
 }

@@ -168,10 +168,7 @@ class MainActivity : ComponentActivity() {
             ) {
                 shown.value = shown.value.copy(agreeing = null)
                 if (!yes) return
-                lifecycleScope.launch {
-                    val kept = app.db.rides().get(ride.id) ?: return@launch
-                    app.db.rides().update(kept.copy(agreed = true))
-                }
+                lifecycleScope.launch { app.db.rides().agree(ride.id) }
             }
 
             override fun help() {
