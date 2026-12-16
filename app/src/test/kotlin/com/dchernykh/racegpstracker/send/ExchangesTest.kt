@@ -96,6 +96,12 @@ class ExchangesTest {
             assertEquals("[1797236340000,1000,1000]", body.getJSONArray("t").toString())
             assertEquals("[43238100,1,1]", body.getJSONArray("lat").toString())
             assertEquals("[2,-2,0]", body.getJSONArray("flags").toString()) // summed back to 2, 0, 0
+            assertEquals("[1797236340100,1000,1000]", body.getJSONArray("clock").toString())
+            assertEquals("[76945000,0,0]", body.getJSONArray("lon").toString())
+            assertEquals("[6,0,0]", body.getJSONArray("acc").toString())
+            assertEquals("[83,0,0]", body.getJSONArray("speed").toString())
+            assertEquals("[71,0,0]", body.getJSONArray("battery").toString())
+            assertEquals(7, body.getInt("seq"))
             assertEquals(3, body.getInt("count"))
             assertEquals("a1b2c3d4e5f6", body.getString("source"))
         }
@@ -157,6 +163,55 @@ class ExchangesTest {
             assertEquals(0, ride().finishedPieces)
             val finished = exchanges.next(ride(), good = true, now = 4, piecesPaused = false)!!
             assertEquals(0, finished.finished)
+            exchanges.apply(
+                rideId,
+                finished,
+                Reply(200, """{"held": [], "refused": [], "waiting": [], "finished": true, "whole": true}"""),
+                5,
+            )
+            assertTrue(ride().whole)
+        }
+
+    @Test
+    fun theSitesWholeCountsOnlyWhenItsRangesNameEveryNumber() =
+        runBlocking {
+            record(10)
+            exchanges.apply(rideId, exchanges.next(ride(), true, 0, false)!!, answer(), now = 1)
+            Rides.end(db, rideId, now = 2)
+            val piece = exchanges.next(ride(), good = true, now = 3, piecesPaused = false)!!
+            exchanges.apply(rideId, piece, answer(piece = """{"result": "kept"}"""), now = 4)
+            val finished = exchanges.next(ride(), good = true, now = 5, piecesPaused = false)!!
+            val lacking = """{"held": [], "refused": [], "waiting": [], "finished": true, "whole": true}"""
+            exchanges.apply(rideId, finished, Reply(200, lacking), 6)
+            assertFalse(ride().whole) // its ranges name no piece 1
+            val named = """{"held": [[1, 1]], "refused": [], "waiting": [], "finished": true, "whole": true}"""
+            exchanges.apply(rideId, Request(ride().key, JSONObject()), Reply(200, named), 7)
+            assertTrue(ride().whole)
+        }
+
+    @Test
+    fun aRideCutAfterItsDatabaseWasLostIsWholeByTheRangesAlone() =
+        runBlocking {
+            record(10)
+            exchanges.apply(rideId, exchanges.next(ride(), true, 0, false)!!, answer(held = "[[1, 3]]"), now = 1)
+            Rides.end(db, rideId, now = 2)
+            val piece = exchanges.next(ride(), good = true, now = 3, piecesPaused = false)!!
+            assertEquals(4, piece.pieceSeq)
+            exchanges.apply(rideId, piece, answer(held = "[[1, 4]]", piece = """{"result": "kept"}"""), now = 4)
+            val finished = exchanges.next(ride(), good = true, now = 5, piecesPaused = false)!!
+            val answer = """{"held": [[1, 4]], "refused": [], "waiting": [], "finished": true, "whole": false}"""
+            exchanges.apply(rideId, finished, Reply(200, answer), 6)
+            assertTrue(ride().whole)
+        }
+
+    @Test
+    fun theRangesOfAnyAnswerSettleThePiecesTheyName() =
+        runBlocking {
+            record(60)
+            exchanges.apply(rideId, exchanges.next(ride(), true, 0, false)!!, answer(), now = 1)
+            exchanges.next(ride(), good = false, now = 2, piecesPaused = false)!! // piece 1 cut, its answer lost
+            exchanges.apply(rideId, Request(ride().key, JSONObject()), answer(held = "[[1, 1]]"), now = 3)
+            assertEquals(PieceState.HELD, db.pieces().get(rideId, 1)!!.state)
         }
 
     @Test
