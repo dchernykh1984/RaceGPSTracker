@@ -16,6 +16,10 @@ plugins {
 // repository secrets.
 val keystoreFile: String? = System.getenv("KEYSTORE_FILE")
 
+// The site the release talks to; a debug build may name a test site instead (research R6).
+val siteName = "universalbicycle.team"
+val testSite: String? = providers.gradleProperty("racegpstracker.site").orNull
+
 android {
     namespace = "com.dchernykh.racegpstracker"
     compileSdk = 36
@@ -31,6 +35,11 @@ android {
         versionName = System.getenv("VERSION_NAME") ?: "0.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // The site the app signs in at and sends to; its host is the app link's (R6).
+        buildConfigField("String", "SITE_URL", "\"https://$siteName\"")
+        manifestPlaceholders["siteScheme"] = "https"
+        manifestPlaceholders["siteHost"] = siteName
     }
 
     signingConfigs {
@@ -45,6 +54,15 @@ android {
     }
 
     buildTypes {
+        debug {
+            // A test site in the debug build alone (R6): -Pracegpstracker.site=http://10.0.2.2:8000
+            // for the site run on the computer the emulator runs on.
+            testSite?.let { site ->
+                buildConfigField("String", "SITE_URL", "\"$site\"")
+                manifestPlaceholders["siteScheme"] = site.substringBefore("://")
+                manifestPlaceholders["siteHost"] = site.substringAfter("://").substringBefore("/").substringBefore(":")
+            }
+        }
         release {
             // Shrink and obfuscate with R8, and strip unused resources.
             isMinifyEnabled = true
