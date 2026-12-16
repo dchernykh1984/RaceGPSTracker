@@ -5,6 +5,7 @@
     <string name="channel_notices">Уведомления</string>
     <string name="recording_title">Идёт запись поездки</string>
     <string name="sending_title">Поездка отправляется</string>
+    <string name="help_title">Отправка вызова помощи</string>
     <string name="recording_stopped">Запись остановлена — нажмите, чтобы продолжить</string>
     <string name="location_off">Геолокация выключена — включите её</string>
     <string name="permission_gone">Разрешение на геолокацию отозвано — нажмите, чтобы дать его</string>

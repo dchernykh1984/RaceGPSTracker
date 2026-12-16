@@ -22,6 +22,7 @@ object Notices {
     const val NOTICE_CHANNEL = "notices"
     const val RECORDING_ID = 1
     const val NOTICE_ID = 2
+    const val HELP_ID = 3
 
     fun channels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
