@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | id | Long | |
 | event_id, entry_id | Long, Long | from the key's answer (`event.id`, `rider.entry`): a ride is one entry's |
-| key | text | the ride's own key, from the key's answer; a new key for the same entry replaces it |
+| key | text | the ride's own key, from the key's answer; a new key for the same entry replaces it and clears `key_gone` (R4) |
 | title | text | the event's name in the phone's language |
 | ends_at | Long (ms, UTC) | the event's end and margin, from the key's answer, refreshed by every answer |
 | blocked, blocked_since | none / update / key_gone / entry_rejected, Long | a 400, 401 or 403 on that ride, kept through a restart for the screen and the hourly tries |
@@ -15,7 +15,7 @@
 | ends_known | Boolean | the site gave `ends_at` since this Start: only then does the recording stop by it (R2) |
 | state | waiting / recording / ended | waiting: the key taken, not started; Start after End: recording again, `finished_pieces`, `finished_told`, `whole` and `ends_known` cleared |
 | next_seq | Int | the next piece's number, from 1; changed only in the transaction that cuts a piece; set to the larger of its own and one above the site's highest before the ride's first cut (R3) |
-| first_seq | Int, null | the number of the ride's first cut piece: 1, or above the site's highest after a database lost (R3); the answer's ranges must name every number from it to `finished_pieces` before `whole` ends the sending (R4) |
+| first_seq | Int, null | set with `next_seq` by the ride's first answer, before any cut: 1, or above the site's highest after a database lost (R3); the answer's ranges must name every number from it to `finished_pieces` before `whole` ends the sending (R4) |
 | started_at, ended_at | Long (ms) | |
 | finished_pieces | Int, null | the last piece's number, set when the last position of an ended ride is cut; sent until the site answers `finished: true` |
 | finished_told | Boolean | the site answered `finished: true` since the last End |
@@ -51,6 +51,7 @@
 | id | text | the call's own id |
 | ride_id | Long | the ride whose key carries it (R7) |
 | t | Long (ms) | when pressed |
+| place_sent_t | Long (ms), null | the time of the place last sent for the call: a newer fix after an old place or none is sent at once (R7) |
 | lat, lon, place_t | | where, and that fix's own time (the best fix, R7); every request of the call sends the newest place the phone has |
 | called_off | Boolean | the rider's word |
 | received, off_received, answered | Boolean | the site's answers |
