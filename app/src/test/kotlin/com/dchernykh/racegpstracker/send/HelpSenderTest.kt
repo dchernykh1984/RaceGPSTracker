@@ -1,0 +1,232 @@
+package com.dchernykh.racegpstracker.send
+
+import android.content.Context
+import android.net.Network
+import androidx.test.core.app.ApplicationProvider
+import com.dchernykh.racegpstracker.data.Blocked
+import com.dchernykh.racegpstracker.data.Position
+import com.dchernykh.racegpstracker.data.RideState
+import com.dchernykh.racegpstracker.data.TrackerDatabase
+import com.dchernykh.racegpstracker.data.ride
+import com.dchernykh.racegpstracker.net.Reply
+import com.dchernykh.racegpstracker.net.TrackerClient
+import com.dchernykh.racegpstracker.record.Fix
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class HelpSenderTest {
+    private lateinit var db: TrackerDatabase
+    private lateinit var calls: HelpCalls
+    private lateinit var help: HelpSender
+    private var elapsed = 10 * 60_000L
+    private var clock = 1_797_236_400_000L
+    private val sent = mutableListOf<JSONObject>()
+    private var reply = Reply.NONE
+
+    private val link =
+        object : LinkSource {
+            override fun constrained(network: Network?) = false
+
+            override fun send(
+                client: TrackerClient,
+                key: String,
+                body: JSONObject,
+                constrained: Boolean,
+                network: Network?,
+            ): Reply {
+                sent += body
+                return reply
+            }
+        }
+
+    @Before
+    fun setUp() {
+        db = TrackerDatabase.open(ApplicationProvider.getApplicationContext<Context>(), name = null)
+        val exchanges = Exchanges(db, Cutter(db) { "a1b2c3d4e5f6" })
+        calls = HelpCalls(db, { elapsed }, { clock })
+        help =
+            HelpSender(
+                db,
+                calls,
+                exchanges,
+                TrackerClient("https://example.test") { "en" },
+                link,
+            )
+    }
+
+    @After
+    fun close() = db.close()
+
+    private fun site(
+        received: Boolean = true,
+        calledOff: Boolean = false,
+        answered: Boolean = false,
+    ) = Reply(
+        200,
+        """{"help": {"id": "x", "received": $received, "called_off": $calledOff, "answered": $answered},
+        "held": [], "refused": [], "waiting": [], "finished": false, "whole": false}""",
+    )
+
+    private suspend fun press(place: Place? = null): String {
+        val rideId = db.rides().insert(ride(state = RideState.RECORDING))
+        return calls.press(db.rides().get(rideId)!!, clock, elapsed, place).first.id
+    }
+
+    private fun fix(elapsedMs: Long) =
+        Fix(
+            time = clock,
+            elapsedNanos = elapsedMs * 1_000_000,
+            latitude = 43.2381,
+            longitude = 76.945,
+            accuracy = 5f,
+            speed = null,
+            mock = false,
+        )
+
+    @Test
+    fun aCallGoesAtOnceThenEveryMinuteUntilReceivedThenEveryFiveUntilAnswered() =
+        runBlocking {
+            val id = press()
+            val first = elapsed
+            assertEquals(first + HelpCalls.MINUTE_MS, help.tick()) // no link: again in a minute
+            assertEquals(id, sent.single().getJSONObject("help").getString("id"))
+            elapsed += HelpCalls.MINUTE_MS
+            reply = site()
+            assertEquals(elapsed + HelpSender.FIVE_MINUTES_MS, help.tick())
+            assertEquals(2, sent.size)
+            elapsed += HelpCalls.MINUTE_MS
+            help.tick()
+            assertEquals(2, sent.size) // received: not before five minutes
+            elapsed += 4 * HelpCalls.MINUTE_MS
+            reply = site(answered = true)
+            assertNull(help.tick()) // answered: settled
+            assertEquals(3, sent.size)
+            assertTrue(calls.open().isEmpty())
+        }
+
+    @Test
+    fun aRejectedEntryTriesTheCallEveryFiveMinutesWithoutTheLock() =
+        runBlocking {
+            press()
+            reply = Reply(403, "{}")
+            assertEquals(elapsed + HelpSender.FIVE_MINUTES_MS, help.tick())
+            assertEquals(
+                Blocked.ENTRY_REJECTED,
+                db
+                    .rides()
+                    .all()
+                    .single()
+                    .blocked,
+            )
+            assertFalse(calls.unreceived())
+        }
+
+    @Test
+    fun aKeyGoneEndsTheCall() =
+        runBlocking {
+            press()
+            reply = Reply(401, "{}")
+            assertNull(help.tick())
+            assertTrue(calls.open().isEmpty()) // the screen: it reaches no one
+        }
+
+    @Test
+    fun aFreshFixAfterAnOldPlaceSendsTheCallAtOnceAndEndsTheListening() =
+        runBlocking {
+            press(Place(t = clock - 600_000, lat = 1, lon = 2, elapsed = null))
+            help.tick()
+            assertTrue(calls.wantsFix())
+            assertFalse(calls.fix(fix(elapsed - 2 * HelpCalls.MINUTE_MS))) // older than a minute at the press
+            assertTrue(calls.fix(fix(elapsed + 1_000)))
+            assertFalse(calls.wantsFix())
+            assertFalse(calls.fix(fix(elapsed + 2_000))) // once
+            help.tick()
+            val now = sent.last().getJSONObject("now")
+            assertEquals(43_238_100, now.getInt("lat"))
+            assertEquals(2, sent.size)
+        }
+
+    @Test
+    fun theNewestPlaceGoesWithTheCallRoomsOrTheKeptOne() =
+        runBlocking {
+            press(Place(t = clock - 5_000, lat = 1, lon = 2, elapsed = null))
+            val rideId =
+                db
+                    .rides()
+                    .all()
+                    .single()
+                    .id
+            db.positions().insertRow(
+                Position(
+                    rideId = rideId,
+                    t = clock,
+                    clock = clock,
+                    lat = 7,
+                    lon = 8,
+                    acc = 3,
+                    speed = 0,
+                    battery = 50,
+                    flags = 0,
+                ),
+            )
+            help.tick()
+            assertEquals(7, sent.single().getJSONObject("now").getInt("lat"))
+        }
+
+    @Test
+    fun aCallingOffIsToldAtOnceAndSettledWhenTheSiteSaysSo() =
+        runBlocking {
+            val id = press()
+            reply = site()
+            help.tick()
+            calls.callOff(id)
+            reply = site(calledOff = true)
+            assertNull(help.tick())
+            assertTrue(sent.last().getJSONObject("help").getBoolean("called_off"))
+        }
+
+    @Test
+    fun theWorkSendsNothingWithinAMinuteOfTheServicesTry() =
+        runBlocking {
+            val id = press()
+            help.tick()
+            elapsed += 30_000
+            assertEquals(HelpCalls.MINUTE_MS, help.byWork(id, null))
+            assertEquals(1, sent.size)
+            elapsed += 31_000
+            reply = site()
+            assertEquals(HelpSender.FIVE_MINUTES_MS, help.byWork(id, null))
+            assertEquals(2, sent.size)
+        }
+
+    @Test
+    fun aDayAfterTheEventsEndTheCallStops() =
+        runBlocking {
+            val rideId = db.rides().insert(ride(state = RideState.ENDED, endsAt = clock - HelpCalls.DAY_MS - 1))
+            calls.press(db.rides().get(rideId)!!, clock, elapsed, null)
+            assertNull(help.tick())
+            assertTrue(sent.isEmpty())
+        }
+
+    @Test
+    fun aCallGoesWithTheRideRecordingElseTodaysElseTheNewestGoodKey() {
+        val old = ride(entryId = 1).copy(id = 1, firstDay = "2026-11-01")
+        val today = ride(entryId = 2).copy(id = 2, firstDay = "2026-12-20", endsAt = clock + 1)
+        val recording = ride(entryId = 3, state = RideState.RECORDING).copy(id = 3, firstDay = "2026-10-01")
+        val gone = ride(entryId = 4).copy(id = 4, blocked = Blocked.KEY_GONE)
+        assertEquals(3L, HelpCalls.keyRide(listOf(old, today, recording, gone), "2026-12-20", clock)?.id)
+        assertEquals(2L, HelpCalls.keyRide(listOf(old, today, gone), "2026-12-20", clock)?.id)
+        assertEquals(1L, HelpCalls.keyRide(listOf(old, gone), "2026-12-20", clock)?.id)
+        assertNull(HelpCalls.keyRide(listOf(gone), "2026-12-20", clock))
+    }
+}

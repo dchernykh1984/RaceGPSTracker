@@ -127,7 +127,8 @@ data class HelpCall(
     val t: Long,
     /** The press's moment by elapsed realtime: an older fix is compared on this clock (R7). */
     @ColumnInfo(name = "pressed_elapsed") val pressedElapsed: Long = 0,
-    @ColumnInfo(name = "place_sent_t") val placeSentT: Long? = null,
+    /** The kept place's fix moment by elapsed realtime, null for a place from Room (R7). */
+    @ColumnInfo(name = "place_elapsed") val placeElapsed: Long? = null,
     val lat: Int? = null,
     val lon: Int? = null,
     @ColumnInfo(name = "place_t") val placeT: Long? = null,

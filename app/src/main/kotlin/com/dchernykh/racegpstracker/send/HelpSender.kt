@@ -1,0 +1,124 @@
+package com.dchernykh.racegpstracker.send
+
+import android.net.Network
+import com.dchernykh.racegpstracker.data.Blocked
+import com.dchernykh.racegpstracker.data.HelpCall
+import com.dchernykh.racegpstracker.data.Ride
+import com.dchernykh.racegpstracker.data.TrackerDatabase
+import com.dchernykh.racegpstracker.net.TrackerClient
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.json.JSONObject
+
+/**
+ * A call's own sender (R7): a request of its own with the newest place, beside a piece in flight;
+ * every minute until the site says `received` -- and after a calling off until it says so --, every
+ * five minutes after it and while the site answers 403, until `answered` or the calling off
+ * received, at most a day after the event's end. A call's requests never wait out a failure's pause.
+ */
+class HelpSender(
+    private val db: TrackerDatabase,
+    private val calls: HelpCalls,
+    private val exchanges: Exchanges,
+    private val client: TrackerClient,
+    private val link: LinkSource,
+) {
+    private val lock = Mutex()
+    private val elapsed = calls.elapsed
+    private val clock = calls.clock
+
+    /** Each call that is due sent once; the moment the earliest next one is, or null when none is left. */
+    suspend fun tick(network: Network? = null): Long? =
+        lock.withLock {
+            var earliest: Long? = null
+            for ((call, ride) in calls.open()) {
+                val next = if (due(call, ride) <= elapsed()) send(call, ride, network) else call
+                val after = db.rides().get(ride.id) ?: continue
+                if (!HelpCalls.settled(next, after, clock())) {
+                    earliest =
+                        minOf(earliest ?: Long.MAX_VALUE, due(next, after))
+                }
+            }
+            earliest
+        }
+
+    /**
+     * The work's run (R7): nothing sent when the service tried the call within the last minute; the
+     * wait until its next run, or null when the call is settled.
+     */
+    suspend fun byWork(
+        id: String,
+        network: Network?,
+    ): Long? =
+        lock.withLock {
+            val call = calls.get(id) ?: return@withLock null
+            val ride = db.rides().get(call.rideId) ?: return@withLock null
+            val tried = lastTry(call)
+            val sent =
+                when {
+                    HelpCalls.settled(call, ride, clock()) -> return@withLock null
+                    tried != null && elapsed() - tried < HelpCalls.MINUTE_MS -> call
+                    else -> send(call, ride, network)
+                }
+            val after = db.rides().get(ride.id)
+            if (after == null || HelpCalls.settled(sent, after, clock())) null else pause(sent, after)
+        }
+
+    private suspend fun send(
+        before: HelpCall,
+        ride: Ride,
+        network: Network?,
+    ): HelpCall {
+        calls.soon -= before.id
+        val call = before.copy(lastTryAt = elapsed())
+        calls.save(call)
+        val body =
+            JSONObject()
+                .put("v", 1)
+                .put("help", JSONObject().put("id", call.id).put("t", call.t).put("called_off", call.calledOff))
+        place(call)?.let { body.put("now", it) }
+        val reply = link.send(client, ride.key, body, link.constrained(network), network)
+        // The ride's side as any exchange's: the site's ranges and end, a 401 or a 403 kept with it.
+        exchanges.apply(ride.id, Request(ride.key, body), reply, clock())
+        val help = reply.json()?.optJSONObject("help")?.takeIf { reply.ok } ?: return call
+        val answered =
+            (calls.get(call.id) ?: call).copy(
+                received = help.optBoolean("received"),
+                offReceived = call.calledOff && help.optBoolean("called_off"),
+                answered = help.optBoolean("answered"),
+            )
+        calls.save(answered)
+        return answered
+    }
+
+    /** The newest place the phone has: the call's kept one, or the newest position in Room, whichever is newer. */
+    private suspend fun place(call: HelpCall): JSONObject? {
+        val newest = db.positions().newestOfAll()
+        val kept = call.placeT
+        if (newest != null && (kept == null || newest.t >= kept)) return Exchanges.now(newest)
+        if (kept == null || call.lat == null || call.lon == null) return null
+        return JSONObject().put("t", kept).put("lat", call.lat).put("lon", call.lon)
+    }
+
+    private fun due(
+        call: HelpCall,
+        ride: Ride,
+    ): Long = if (call.id in calls.soon) elapsed() else lastTry(call)?.let { it + pause(call, ride) } ?: elapsed()
+
+    /** A try before the phone's restart counts as none: elapsed realtime starts again from zero. */
+    private fun lastTry(call: HelpCall): Long? = call.lastTryAt?.takeIf { it <= elapsed() }
+
+    companion object {
+        const val FIVE_MINUTES_MS = 5 * 60_000L
+
+        /** Every minute until received, and a calling off until told; else, and under a 403, every five. */
+        fun pause(
+            call: HelpCall,
+            ride: Ride,
+        ): Long {
+            val quick =
+                (!call.received || (call.calledOff && !call.offReceived)) && ride.blocked != Blocked.ENTRY_REJECTED
+            return if (quick) HelpCalls.MINUTE_MS else FIVE_MINUTES_MS
+        }
+    }
+}
