@@ -14,9 +14,9 @@ English, Russian and Kazakh.
 
 ## Status
 
-The repository's base: an app that shows its name and version, its CI and release pipeline. What the app
-is to do is specified and planned in [`specs/001-rider-tracker/`](specs/001-rider-tracker/); it is built
-slice by slice, each on the maintainer's word.
+Built by its plan in [`specs/001-rider-tracker/`](specs/001-rider-tracker/): recording, signing in through
+the site, sending the track and the newest position, the call for help and the screen. What is still to
+prove on phones -- Doze, a satellite link, the oldest Android versions -- is marked "to prove" in its research.
 
 ## Building
 

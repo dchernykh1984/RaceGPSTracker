@@ -6,9 +6,9 @@ help to the site over any link the phone has -- a slow or a satellite one includ
 ride as a plain file a computer reads without the app. It knows nothing of gates: the site counts the
 crossings. UI is Jetpack Compose, localized in English, Russian and Kazakh.
 
-**Status**: the repository's base -- an app that only shows its name and version -- and the
-specification and plan in `specs/001-rider-tracker/`. Each slice of the plan is built only on the
-maintainer's direct word. The site's side is cycling-site `specs/447-online-judge/` (its
+**Status**: slices 1-5 of `specs/001-rider-tracker/` are built (the maintainer's word of 2026-12-16:
+"we start the implementation"): recording, signing in, sending, the call for help and the app's screen; what is
+still to prove on phones is marked "to prove" in its research. A change of the plan is the maintainer's. The site's side is cycling-site `specs/447-online-judge/` (its
 `contracts/tracker-api.md`).
 
 Build/test locally with JDK 17: `export JAVA_HOME="$(/usr/libexec/java_home -v 17)"`.

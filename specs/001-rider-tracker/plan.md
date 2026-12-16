@@ -4,7 +4,7 @@
 [spec.md](spec.md)
 
 **Status**: A plan, made at the maintainer's word of 2026-12-14. Slice 1, the repository's base, built at their
-word of the same day; every other slice waits for their direct word.
+word of the same day; slices 2-5 and the screen built at their word of 2026-12-16 ("we start the implementation").
 
 ## Summary
 
