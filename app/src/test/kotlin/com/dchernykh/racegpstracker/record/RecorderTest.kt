@@ -123,4 +123,20 @@ class RecorderTest {
             recorder.take(rideId, fix(0))
             assertEquals(1_797_236_340_000 + 5, settings.now(1_797_236_339_005))
         }
+
+    @Test
+    fun twoRidesRecordingAtOnceEachMarkItsOwnBreaks() =
+        runBlocking {
+            val other = db.rides().insert(ride(entryId = 99))
+            record()
+            Rides.start(db, other, clock)
+            val flags = { taken: Taken -> (taken as Taken.Saved).position.flags and Positions.AFTER_BREAK }
+            assertEquals(Positions.AFTER_BREAK, flags(recorder.take(rideId, fix(0))))
+            assertEquals(Positions.AFTER_BREAK, flags(recorder.take(other, fix(0))))
+            assertEquals(0, flags(recorder.take(rideId, fix(1))))
+            assertEquals(0, flags(recorder.take(other, fix(1))))
+            recorder.breakNext() // Start again, the location back on
+            assertEquals(Positions.AFTER_BREAK, flags(recorder.take(rideId, fix(2))))
+            assertEquals(Positions.AFTER_BREAK, flags(recorder.take(other, fix(2))))
+        }
 }
