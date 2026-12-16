@@ -97,6 +97,12 @@ interface PositionDao {
     )
 }
 
+/** A piece's number and state as the site last named them. */
+data class Mark(
+    val seq: Int,
+    val state: String,
+)
+
 @Dao
 interface PieceDao {
     @Insert
@@ -107,6 +113,27 @@ interface PieceDao {
 
     @Query("SELECT * FROM pieces WHERE ride_id = :rideId ORDER BY seq")
     suspend fun all(rideId: Long): List<Piece>
+
+    /** The lowest piece to send: waiting, or later and its pause over -- one body read, not every one. */
+    @Query(
+        """SELECT * FROM pieces WHERE ride_id = :rideId AND (state = '${PieceState.WAITING}'
+           OR (state = '${PieceState.LATER}' AND IFNULL(next_try, 0) <= :now)) ORDER BY seq LIMIT 1""",
+    )
+    suspend fun next(
+        rideId: Long,
+        now: Long,
+    ): Piece?
+
+    /** Each piece's number and state, without its body. */
+    @Query("SELECT seq, state FROM pieces WHERE ride_id = :rideId")
+    suspend fun marks(rideId: Long): List<Mark>
+
+    @Query("UPDATE pieces SET state = :state WHERE ride_id = :rideId AND seq = :seq")
+    suspend fun mark(
+        rideId: Long,
+        seq: Int,
+        state: String,
+    )
 
     @Query("SELECT * FROM pieces WHERE ride_id = :rideId AND seq = :seq")
     suspend fun get(

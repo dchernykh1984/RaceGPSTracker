@@ -90,10 +90,7 @@ class Exchanges(
     private suspend fun waiting(
         rideId: Long,
         now: Long,
-    ): Piece? =
-        db.pieces().all(rideId).firstOrNull {
-            it.state == PieceState.WAITING || (it.state == PieceState.LATER && (it.nextTry ?: 0) <= now)
-        }
+    ): Piece? = db.pieces().next(rideId, now)
 
     suspend fun apply(
         rideId: Long,
@@ -197,7 +194,7 @@ class Exchanges(
         refused: Set<Int>,
         later: Set<Int>,
     ) {
-        for (piece in db.pieces().all(rideId)) {
+        for (piece in db.pieces().marks(rideId)) {
             val state =
                 when (piece.seq) {
                     in held -> PieceState.HELD
@@ -205,7 +202,7 @@ class Exchanges(
                     in later -> PieceState.LATER
                     else -> null
                 }
-            if (state != null && state != piece.state) db.pieces().update(piece.copy(state = state))
+            if (state != null && state != piece.state) db.pieces().mark(rideId, piece.seq, state)
         }
     }
 
