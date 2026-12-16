@@ -36,6 +36,7 @@ interface TrackStore {
 /** A plain folder: the public Downloads before Android 10 (with the storage permission), a test's own. */
 class FolderStore(
     private val folder: File,
+    private val scanner: (String) -> Unit = {},
 ) : TrackStore {
     override fun create(name: String): String {
         folder.mkdirs()
@@ -68,7 +69,7 @@ class FolderStore(
                 } == '\n'.code
         }
 
-    override fun scan(handle: String) = Unit
+    override fun scan(handle: String) = scanner(handle)
 }
 
 /**
