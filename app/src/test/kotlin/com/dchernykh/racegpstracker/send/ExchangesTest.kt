@@ -137,6 +137,18 @@ class ExchangesTest {
         }
 
     @Test
+    fun theWordFinishedTheSiteLostIsSaidAgain() =
+        runBlocking {
+            exchanges.apply(rideId, exchanges.next(ride(), true, 0, false)!!, answer(), now = 1)
+            Rides.end(db, rideId, now = 2)
+            // An earlier word answered for this one, then a piece above it took it back on the site.
+            db.rides().update(ride().copy(finishedPieces = 16, finishedTold = true))
+            exchanges.apply(rideId, exchanges.next(ride(), true, 3, false)!!, answer(), now = 4)
+            assertFalse(ride().finishedTold)
+            assertEquals(16, exchanges.next(ride(), true, 5, false)!!.finished)
+        }
+
+    @Test
     fun aRideOfNoPieceSaysZeroAndIsWhole() =
         runBlocking {
             exchanges.apply(rideId, exchanges.next(ride(), true, 0, false)!!, answer(), now = 1)

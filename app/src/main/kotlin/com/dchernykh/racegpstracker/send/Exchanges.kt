@@ -156,9 +156,7 @@ class Exchanges(
         val eventLater =
             request.pieceSeq?.let { pieceAnswered(ride.id, it, answer.optJSONObject("piece"), now) } ?: false
         settle(ride.id, held, refused, later)
-        if (request.finished != null && answer.optBoolean("finished") && ride.state == RideState.ENDED) {
-            ride = ride.copy(finishedTold = true)
-        }
+        ride = ride.copy(finishedTold = told(ride, request, answer))
         // Whole: the site's word, and its ranges naming every number from first_seq to the last; a
         // ride cut after its database was lost never hears it, and is settled by the ranges (R4).
         val lost = (ride.firstSeq ?: 1) > 1
@@ -260,6 +258,24 @@ class Exchanges(
             if (ride.firstSeq != null) return ride
             val next = maxOf(ride.nextSeq, named.maxOrNull()?.plus(1) ?: 1)
             return ride.copy(nextSeq = next, firstSeq = next)
+        }
+
+        /**
+         * The word `finished` told once the site took it; not told while the site has none -- an
+         * earlier word answered for it, then a piece above it took it back --, so it is said again
+         * with the phone's own last number (R4).
+         */
+        private fun told(
+            ride: Ride,
+            request: Request,
+            answer: JSONObject,
+        ): Boolean {
+            val has = answer.optBoolean("finished")
+            return when {
+                !has -> false
+                request.finished != null && ride.state == RideState.ENDED -> true
+                else -> ride.finishedTold
+            }
         }
 
         /** The newest position as the exchange's `now` (FR-009). */
