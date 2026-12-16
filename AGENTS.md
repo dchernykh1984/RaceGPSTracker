@@ -39,6 +39,13 @@ instead. See the **dependabot-bumps** skill.
   CI to green. `main` is protected by a repository ruleset: 1 approving review, linear
   history, no force-push, no deletion. PRs land as **rebase merges**. Merging requires
   an approval - do not self-approve/merge unless the user explicitly asks.
+- **A pull request holds at most 99 commits.** GitHub's "Rebase and merge" refuses more than
+  100, saying the branch "cannot be rebased due to conflicts" (`rebaseable` is `false`). Count
+  `git log --oneline <base>..HEAD` before each push; the 100th commit starts the next branch
+  from the current tip (`<branch>-2`, then `-3`) with a pull request whose base is the
+  previous pull request's branch - a chain; later commits go on the newest branch. Each body
+  says its part ("Part 2 of 3") and the order: the first into `main` by rebase, then the
+  next one's base becomes `main` and it is rebased on it.
 - **Tracked files stay ASCII.** A `no-non-ascii` pre-commit hook rejects any byte above
   0x7F in Kotlin, YAML, Markdown, TOML, shell and JSON (the vendored `gradlew` is
   excluded as upstream code, and Spec Kit's generated files - `.specify/` but the
