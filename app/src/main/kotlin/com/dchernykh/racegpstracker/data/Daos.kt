@@ -31,6 +31,17 @@ interface RideDao {
     @Query("SELECT * FROM rides ORDER BY id DESC")
     suspend fun all(): List<Ride>
 
+    /** The ride's file kept, the row else untouched: an exchange's answer saved meanwhile stays. */
+    @Query("UPDATE rides SET file_uri = :uri WHERE id = :id")
+    suspend fun keepFile(
+        id: Long,
+        uri: String,
+    )
+
+    /** The rider's agreement to be seen (FR-002), the row else untouched. */
+    @Query("UPDATE rides SET agreed = 1 WHERE id = :id")
+    suspend fun agree(id: Long)
+
     /** The app updated: pieces a 400 held are tried at once (R4). */
     @Query("UPDATE rides SET blocked_since = 0 WHERE blocked = '${Blocked.UPDATE}'")
     suspend fun retryAfterUpdate()

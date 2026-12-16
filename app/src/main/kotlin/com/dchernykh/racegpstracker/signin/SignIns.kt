@@ -2,6 +2,7 @@ package com.dchernykh.racegpstracker.signin
 
 import android.net.Uri
 import android.util.Base64
+import androidx.room.withTransaction
 import com.dchernykh.racegpstracker.data.Blocked
 import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.data.Settings
@@ -91,8 +92,13 @@ class SignIns(
         return db.rides().byEntry(event, entry)?.agreed == true
     }
 
-    /** The key with its ride: a new key for an entry the phone rides for replaces the old (R3). */
-    private suspend fun keep(answer: JSONObject): Long {
+    /**
+     * The key with its ride: a new key for an entry the phone rides for replaces the old (R3); read
+     * and written in one transaction, so an exchange's answer saved meanwhile is not undone.
+     */
+    private suspend fun keep(answer: JSONObject): Long = db.withTransaction { keepRide(answer) }
+
+    private suspend fun keepRide(answer: JSONObject): Long {
         val event = answer.getJSONObject("event")
         val rider = answer.getJSONObject("rider")
         val eventId = event.getLong("id")

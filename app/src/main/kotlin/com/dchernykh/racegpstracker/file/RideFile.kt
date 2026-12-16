@@ -151,7 +151,7 @@ class RideFiles(
         val handle = store.create(name(ride))
         store.append(handle, header(ride).toByteArray(), sync = true)
         // Kept so a restart appends to this one, never to a "(1)" copy.
-        db.rides().get(ride.id)?.let { db.rides().update(it.copy(fileUri = handle)) }
+        db.rides().keepFile(ride.id, handle)
         return Opened(handle)
     }
 
