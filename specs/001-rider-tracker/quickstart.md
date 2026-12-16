@@ -26,10 +26,14 @@
 4. **The file** (US5, SC-007): copied off by a cable with the app not running, on Android 7, 9, 10 and the
    newest: whole up to the last minute, and the site reads it as the rider's track.
 5. **The source and the rides**: two events the same day: two rides, each with its key and its numbers from 1,
-   each whole on the site; the key taken back mid-ride and the code scanned again: the same ride, its numbers going
+   each whole on the site; the key taken back mid-ride and the page's button tapped again: the same ride, its numbers going
    on above the site's; reinstall in the middle of a ride: a new source numbering from 1, no piece refused as
    `conflict`, nothing restored; the database removed alone and the rider signed in again: numbering goes on above
-   the site's highest. Scan the event's code on an Android 7 phone: the app holds a key.
+   the site's highest; with a number the site never got below it, the sending ends and the screen says that part
+   is not on the site. The page's address sent to an Android 7 phone and opened there: the app holds a key. "Sign
+   in" begun and left, then the page's button tapped: the key comes; the app killed while the rider signs in in the
+   browser: the return still gives a key. Start again after End with the site's track held busy (a rider's file
+   read): the app goes on sending until the answer names its last number.
 6. **Ends and kills**: an event postponed after the key was taken, Start with no link: the recording goes on; a
    service killed with the restart refused, help pressed: the call goes, the service sending only; the app updated
    mid-ride: the ride goes on; "background restricted" on: the app leads to the setting before the start.
