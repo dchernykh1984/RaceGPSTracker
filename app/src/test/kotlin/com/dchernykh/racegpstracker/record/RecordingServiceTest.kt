@@ -2,9 +2,13 @@ package com.dchernykh.racegpstracker.record
 
 import android.Manifest
 import android.app.Application
+import android.app.NotificationManager
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
+import com.dchernykh.racegpstracker.R
 import org.junit.After
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,5 +41,23 @@ class RecordingServiceTest {
         assertTrue(RecordingService.listens)
         started.withIntent(Intent()).startCommand(0, 2) // the phone's start, delivered after the rider opened the app
         assertTrue(RecordingService.listens)
+    }
+
+    @Test
+    fun recordingAgainTakesAwayTheNoticeThatItStopped() {
+        shadowOf(app).grantPermissions(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+            Manifest.permission.POST_NOTIFICATIONS,
+        )
+        val manager = app.getSystemService(NotificationManager::class.java)
+        Notices.post(app, R.string.recording_stopped)
+        assertNotNull(shadowOf(manager).getNotification(R.string.recording_stopped))
+        service =
+            Robolectric
+                .buildService(RecordingService::class.java, Intent().setAction(RecordingService.ACTION_RECORD))
+                .create()
+                .startCommand(0, 1)
+        assertNull(shadowOf(manager).getNotification(R.string.recording_stopped))
     }
 }
