@@ -2,10 +2,13 @@ package com.dchernykh.racegpstracker.record
 
 import androidx.test.core.app.ApplicationProvider
 import com.dchernykh.racegpstracker.TrackerApp
+import com.dchernykh.racegpstracker.data.Blocked
 import com.dchernykh.racegpstracker.data.Position
 import com.dchernykh.racegpstracker.data.RideState
+import com.dchernykh.racegpstracker.data.Rides
 import com.dchernykh.racegpstracker.data.ride
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -48,5 +51,26 @@ class WatchdogTest {
     fun noRideRecordingIsNoStall() =
         runBlocking {
             assertFalse(Watchdog.stalled(app, Long.MAX_VALUE, serviceRunning = false))
+        }
+
+    @Test
+    fun aRideWhoseKeyIsGoneIsPassedByAndEndedAtThePhonesStart() =
+        runBlocking {
+            recordingWithAPositionAt(1_000_000)
+            val ride =
+                app.db
+                    .rides()
+                    .recording()
+                    .single()
+            app.db.rides().update(ride.copy(blocked = Blocked.KEY_GONE))
+            assertFalse(Watchdog.stalled(app, Long.MAX_VALUE, serviceRunning = false))
+            assertEquals(listOf(ride.id), Rides.endKeyGone(app.db, now = 5).map { it.id })
+            assertEquals(
+                RideState.ENDED,
+                app.db
+                    .rides()
+                    .get(ride.id)!!
+                    .state,
+            )
         }
 }

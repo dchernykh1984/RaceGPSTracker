@@ -8,6 +8,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.dchernykh.racegpstracker.R
 import com.dchernykh.racegpstracker.TrackerApp
+import com.dchernykh.racegpstracker.data.Blocked
 import java.util.concurrent.TimeUnit
 
 /**
@@ -38,14 +39,21 @@ class Watchdog(
             )
         }
 
-        /** A ride records, none of its positions is newer than two minutes, and no service runs. */
+        /**
+         * A ride records, none of its positions is newer than two minutes, and no service runs; a
+         * ride whose key is gone is passed by (R4).
+         */
         suspend fun stalled(
             app: TrackerApp,
             now: Long,
             serviceRunning: Boolean,
         ): Boolean {
             if (serviceRunning) return false
-            val recording = app.db.rides().recording()
+            val recording =
+                app.db
+                    .rides()
+                    .recording()
+                    .filter { it.blocked != Blocked.KEY_GONE }
             if (recording.isEmpty()) return false
             val newest =
                 recording
