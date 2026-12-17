@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -53,5 +54,20 @@ class TrackerDatabaseTest {
             assertTrue(ride.agreed)
             assertEquals(4, ride.firstSeq)
             assertEquals(9L, ride.lastAnswerAt)
+        }
+
+    @Test
+    fun anUpdateTriesAtOnceThePiecesA400HeldAndNothingElse() =
+        runBlocking {
+            val held = db.rides().insert(ride(entryId = 1).copy(blocked = Blocked.UPDATE, blockedSince = 50))
+            val rejected =
+                db.rides().insert(
+                    ride(entryId = 2).copy(blocked = Blocked.ENTRY_REJECTED, blockedSince = 50),
+                )
+            val free = db.rides().insert(ride(entryId = 3))
+            db.rides().retryAfterUpdate()
+            assertEquals(0L, db.rides().get(held)!!.blockedSince)
+            assertEquals(50L, db.rides().get(rejected)!!.blockedSince)
+            assertNull(db.rides().get(free)!!.blockedSince)
         }
 }
