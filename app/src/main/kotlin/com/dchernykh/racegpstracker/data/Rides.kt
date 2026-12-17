@@ -44,6 +44,21 @@ object Rides {
         }
 
     /**
+     * The event's end with no fix to look at it on (R2): a service that only sends, and each run of
+     * the after-ride work, end each recording ride whose end has passed by the clock set right;
+     * the rides ended, for their files.
+     */
+    suspend fun endPast(
+        db: TrackerDatabase,
+        now: Long,
+    ): List<Ride> =
+        db
+            .rides()
+            .recording()
+            .filter { past(it, now) }
+            .mapNotNull { end(db, it.id, now) }
+
+    /**
      * Whether the event's end has passed at moment [t], by the satellites' time or the clock set
      * right: only an end the site gave since this Start counts (R2).
      */

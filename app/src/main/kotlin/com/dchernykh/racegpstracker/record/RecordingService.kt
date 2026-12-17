@@ -21,6 +21,7 @@ import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import com.dchernykh.racegpstracker.R
 import com.dchernykh.racegpstracker.TrackerApp
+import com.dchernykh.racegpstracker.data.Rides
 import com.dchernykh.racegpstracker.send.SendAlarm
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -42,6 +43,7 @@ class RecordingService : LifecycleService() {
     private var listening: LocationListener? = null
     private var unwatch: () -> Unit = {}
     private var waker: Job? = null
+    private var alarmAt = 0L
     private val wake by lazy {
         (getSystemService(POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tracker:send")
@@ -100,26 +102,36 @@ class RecordingService : LifecycleService() {
             ) {
                 Notices.show(this, R.string.sending_title)
             }
-            if (!recording) wake.acquire(if (app.calls.unreceived()) CALL_HOLD_MS else BURST_MS)
+            // Fixes pass this loop each second; without them the alarm does, and the end is looked at here (R2).
+            val fed = withContext(Dispatchers.Main) { listening != null }
+            if (!fed) {
+                Rides.endPast(app.db, app.settings.now()).forEach { app.files.end(it) }
+                wake.acquire(if (app.calls.unreceived()) CALL_HOLD_MS else BURST_MS)
+            }
             val next = listOfNotNull(app.sender.tick(), app.help.tick()).minOrNull()
             val calling = app.calls.unreceived()
-            if (!recording && !calling && wake.isHeld) wake.release()
-            when {
-                next == null && !listens -> {
+            if (!calling && wake.isHeld) wake.release()
+            when (val then = Passes.then(next, SystemClock.elapsedRealtime(), fed, recording, listens)) {
+                Passes.Then.Stop -> {
                     ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
                     stopSelf()
                 }
-                next != null && !recording -> wait(next, calling)
+                is Passes.Then.Alarm -> wait(then.at, calling)
+                Passes.Then.Fixes -> Unit
             }
         }
     }
 
-    /** The next pass: by an alarm allowed while idle, and while a call's lock holds by a delay too. */
+    /**
+     * The next pass: by an alarm allowed while idle, set again only when it moves, and while a call's
+     * lock holds by a delay too.
+     */
     private fun wait(
         next: Long,
         awake: Boolean,
     ) {
-        SendAlarm.at(this, next)
+        if (next != alarmAt) SendAlarm.at(this, next)
+        alarmAt = next
         waker?.cancel()
         if (awake) {
             waker =

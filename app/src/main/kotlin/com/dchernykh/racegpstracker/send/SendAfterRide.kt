@@ -11,6 +11,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.dchernykh.racegpstracker.TrackerApp
+import com.dchernykh.racegpstracker.data.Rides
 import com.dchernykh.racegpstracker.record.RecordingService
 import java.util.concurrent.TimeUnit
 
@@ -30,6 +31,8 @@ class SendAfterRide(
             enqueue(applicationContext, MOST_MS)
             return Result.success()
         }
+        // No service, no fix: the event's end looked at here (R2).
+        Rides.endPast(app.db, app.settings.now()).forEach { app.files.end(it) }
         // The work's own network, which may be a constrained one, from Android 9 (R4).
         val next = app.sender.tick(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) network else null)
         val wait =

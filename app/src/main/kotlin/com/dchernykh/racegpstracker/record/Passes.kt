@@ -1,0 +1,39 @@
+package com.dchernykh.racegpstracker.record
+
+/**
+ * What the service's senders' loop does after a pass (R2, R4): fixes pass the loop each second while
+ * it listens; without them -- a restart on Android 11 and later records nothing, the permission gone,
+ * only sending -- an alarm brings the next pass, and a ride still recording has its end looked at
+ * every minute. Kept apart from the service, so its rules are tried without a phone.
+ */
+object Passes {
+    const val MINUTE_MS = 60_000L
+
+    sealed interface Then {
+        /** Nothing is left to send and nothing listens: the service ends. */
+        data object Stop : Then
+
+        /** The fixes bring the next pass. */
+        data object Fixes : Then
+
+        /** An alarm allowed while idle at this elapsed-realtime moment. */
+        data class Alarm(
+            val at: Long,
+        ) : Then
+    }
+
+    fun then(
+        next: Long?,
+        now: Long,
+        fed: Boolean,
+        recording: Boolean,
+        listens: Boolean,
+    ): Then {
+        val due = listOfNotNull(next, if (recording && !fed) now + MINUTE_MS else null).minOrNull()
+        return when {
+            due != null -> Then.Alarm(due)
+            listens -> Then.Fixes
+            else -> Then.Stop
+        }
+    }
+}
