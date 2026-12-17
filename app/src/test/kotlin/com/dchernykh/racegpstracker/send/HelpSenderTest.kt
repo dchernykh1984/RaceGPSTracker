@@ -392,6 +392,14 @@ class HelpSenderTest {
         }
 
     @Test
+    fun aRestartIsSeenByEitherSignTheBootsOrElapsedRealtimeBehind() {
+        assertTrue(HelpCalls.restarted(then = 1, now = 2, elapsedThen = 1_000, elapsedNow = 9_000))
+        // A ROM keeping no count, or the press reading it before the boot raised it: elapsed realtime behind.
+        assertTrue(HelpCalls.restarted(then = 1, now = 1, elapsedThen = 9_000, elapsedNow = 1_000))
+        assertFalse(HelpCalls.restarted(then = 1, now = 1, elapsedThen = 1_000, elapsedNow = 9_000))
+    }
+
+    @Test
     fun aCallRateLimitedOrRefusedKeepsItsMinuteAndHoldsNoPiece() =
         runBlocking {
             press()
