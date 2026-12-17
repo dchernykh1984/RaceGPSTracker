@@ -41,7 +41,7 @@ class TrackerApp : Application() {
         Sender(db, exchanges, client, PhoneLink(networks), SystemClock::elapsedRealtime) { settings.now() }
     }
     val signIns: SignIns by lazy { SignIns(db, settings, client, BuildConfig.SITE_URL) }
-    val calls: HelpCalls by lazy { HelpCalls(db, SystemClock::elapsedRealtime) { settings.now() } }
+    val calls: HelpCalls by lazy { HelpCalls(db, SystemClock::elapsedRealtime, clock = { settings.now() }) }
     val help: HelpSender by lazy {
         HelpSender(db, calls, exchanges, client, PhoneLink(networks))
     }

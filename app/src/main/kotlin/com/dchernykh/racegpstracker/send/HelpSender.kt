@@ -1,5 +1,6 @@
 package com.dchernykh.racegpstracker.send
 
+import android.database.sqlite.SQLiteFullException
 import android.net.Network
 import com.dchernykh.racegpstracker.data.Blocked
 import com.dchernykh.racegpstracker.data.HelpCall
@@ -78,8 +79,10 @@ class HelpSender(
                 .put("help", JSONObject().put("id", call.id).put("t", call.t).put("called_off", call.calledOff))
         place(call)?.let { body.put("now", it) }
         val reply = link.send(client, ride.key, body, link.constrained(network), network)
-        // The ride's side as any exchange's: the site's ranges and end, a 401 or a 403 kept with it.
-        exchanges.apply(ride.id, Request(ride.key, body), reply, clock())
+        // The ride's side as any exchange's: the site's ranges and end, a 401 or a 403 kept with it -- the
+        // call's own answer counts even when the storage, full, takes none of that.
+        runCatching { exchanges.apply(ride.id, Request(ride.key, body), reply, clock()) }
+            .onFailure { if (it !is SQLiteFullException) throw it }
         val help = reply.json()?.optJSONObject("help")?.takeIf { reply.ok } ?: return call
         val answered =
             (calls.get(call.id) ?: call).copy(
