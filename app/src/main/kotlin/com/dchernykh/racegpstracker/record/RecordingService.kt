@@ -79,6 +79,7 @@ class RecordingService : LifecycleService() {
         for (fix in fixes) {
             if (storageFull && Passes.tryRoomAgain(fullAt, SystemClock.elapsedRealtime(), filesDir.usableSpace)) {
                 storageFull = false
+                Notices.clear(this, R.string.storage_full)
                 app.recorder.breakNext() // the positions missed make a break
             }
             for (ride in if (storageFull) emptyList() else app.db.rides().recording()) {
@@ -282,6 +283,7 @@ class RecordingService : LifecycleService() {
         }
 
         override fun onProviderEnabled(provider: String) {
+            Notices.clear(this@RecordingService, R.string.location_off)
             TrackerApp.of(this@RecordingService).recorder.breakNext()
         }
 

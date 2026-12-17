@@ -27,7 +27,7 @@ class OutsideDays(
     companion object {
         private const val NAME = "outside-days"
 
-        /** Kept from each End: one work for every ride, its first run a day after. */
+        /** Kept from each End: one work for every ride, a run at once and then one a day. */
         fun keep(context: Context) {
             val request =
                 PeriodicWorkRequestBuilder<OutsideDays>(1, TimeUnit.DAYS)
