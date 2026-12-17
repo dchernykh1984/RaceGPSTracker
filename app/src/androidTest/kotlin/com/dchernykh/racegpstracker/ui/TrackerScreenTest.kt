@@ -83,6 +83,14 @@ class TrackerScreenTest {
     }
 
     @Test
+    fun theNoteThatACallReachesNoOneNamesTheEmergencyNumber() {
+        rule.setContent {
+            MaterialTheme { TrackerScreen(Shown(note = R.string.help_no_one), "en", "0.0.0", actions) }
+        }
+        rule.onNodeWithText(context.getString(R.string.help_no_one, Words.EMERGENCY)).assertIsDisplayed()
+    }
+
+    @Test
     fun aScreenReadersTapOpensTheConfirmationAtOnce() {
         show()
         rule
