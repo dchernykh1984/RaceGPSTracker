@@ -84,9 +84,11 @@ class SignIns(
         }
     }
 
+    /** The site's own return address: its host, its scheme or https (its page's app link), its open path. */
     private fun ours(link: Uri): Boolean {
         val home = Uri.parse(site)
         return link.host == home.host &&
+            (link.scheme == home.scheme || link.scheme == "https") &&
             link.path
                 .orEmpty()
                 .trimEnd('/')

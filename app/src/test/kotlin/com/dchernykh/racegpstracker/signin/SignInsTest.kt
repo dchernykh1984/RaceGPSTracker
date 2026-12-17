@@ -154,5 +154,10 @@ class SignInsTest {
         runBlocking {
             assertEquals(Opened.NotOurs, signIns.open(Uri.parse("https://example.org/ru/tracker/open/?code=c")))
             assertEquals(Opened.NotOurs, signIns.open(link("nocode=1")))
+            val host = Uri.parse(site).authority
+            // Not the open path, then not the site's scheme.
+            assertEquals(Opened.NotOurs, signIns.open(Uri.parse("$site/ru/accounts/login/?code=c")))
+            assertEquals(Opened.NotOurs, signIns.open(Uri.parse("ftp://$host/ru/tracker/open/?code=c")))
+            assertEquals(0, server.requestCount) // no code of those went to the site
         }
 }
