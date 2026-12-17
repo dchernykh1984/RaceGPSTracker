@@ -2,7 +2,9 @@ package com.dchernykh.racegpstracker.record
 
 import android.Manifest
 import android.app.Application
+import android.app.Notification
 import android.app.NotificationManager
+import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import com.dchernykh.racegpstracker.R
 import com.dchernykh.racegpstracker.TrackerApp
@@ -10,10 +12,12 @@ import com.dchernykh.racegpstracker.data.RideState
 import com.dchernykh.racegpstracker.data.ride
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class NoticesTest {
@@ -41,4 +45,15 @@ class NoticesTest {
             Notices.stopped(app, R.string.recording_stopped)
             assertEquals(1, shadowOf(manager).allNotifications.size)
         }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.N])
+    fun onAndroid7ANoticeToActOnPopsUpWithItsSound() {
+        Notices.post(app, R.string.recording_stopped)
+        @Suppress("DEPRECATION") // the fields Android 7 itself reads, no channel before 8
+        val notice = shadowOf(manager).allNotifications.single()
+        @Suppress("DEPRECATION")
+        assertEquals(Notification.PRIORITY_HIGH, notice.priority)
+        assertTrue(notice.defaults and Notification.DEFAULT_SOUND != 0)
+    }
 }
