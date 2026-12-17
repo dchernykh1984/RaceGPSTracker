@@ -16,6 +16,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
@@ -306,6 +307,8 @@ class RecordingService : LifecycleService() {
         ticks.close()
         running = false
         instance = null
+        // The service gone, its full storage goes with it: the screen's restart and a new start try again.
+        storageFull = false
         super.onDestroy()
     }
 
@@ -358,7 +361,7 @@ class RecordingService : LifecycleService() {
          */
         @Volatile
         var storageFull = false
-            private set
+            @VisibleForTesting internal set
 
         @Volatile
         private var instance: RecordingService? = null

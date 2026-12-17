@@ -7,6 +7,7 @@ import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import com.dchernykh.racegpstracker.R
 import org.junit.After
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -59,5 +60,20 @@ class RecordingServiceTest {
                 .create()
                 .startCommand(0, 1)
         assertNull(shadowOf(manager).getNotification(R.string.recording_stopped))
+    }
+
+    @Test
+    fun aFullStorageEndsWithItsService() {
+        shadowOf(
+            app,
+        ).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+        val started =
+            Robolectric
+                .buildService(RecordingService::class.java, Intent().setAction(RecordingService.ACTION_RECORD))
+                .create()
+                .startCommand(0, 1)
+        RecordingService.storageFull = true // as a position the storage could not take sets it
+        started.destroy()
+        assertFalse(RecordingService.storageFull) // the screen's restart is not held back by a service gone
     }
 }
