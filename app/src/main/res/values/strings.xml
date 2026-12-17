@@ -16,7 +16,7 @@
     <string name="no_rides">Open the event\'s page on the site and tap “Ride with the tracker”, or sign in.</string>
     <string name="signed_in">The event is on this phone</string>
     <string name="link_refused">This link no longer works: tap “Ride with the tracker” on the event\'s page again, or sign in.</string>
-    <string name="link_no_answer">The site did not answer: open the link again when there is a connection.</string>
+    <string name="link_no_answer">The site did not answer: when there is a connection, tap “Ride with the tracker” on the event\'s page again, or sign in.</string>
     <string name="agree_title">Who will see where you are</string>
     <string name="agree">Agree</string>
     <string name="not_now">Not now</string>
