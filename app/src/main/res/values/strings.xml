@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">Race GPS Tracker</string>
+    <!-- The language of these words, which the site's words follow: an event's title, the sign-in page. -->
+    <string name="language">en</string>
     <string name="version">Version %1$s</string>
     <string name="channel_recording">Recording</string>
     <string name="channel_notices">Notices</string>

@@ -25,7 +25,6 @@ import com.dchernykh.racegpstracker.send.PhoneLink
 import com.dchernykh.racegpstracker.send.Sender
 import com.dchernykh.racegpstracker.signin.SignIns
 import java.io.File
-import java.util.Locale
 
 /** The app's one database, settings, files and recorder, shared by its screens, service and works. */
 class TrackerApp : Application() {
@@ -46,8 +45,8 @@ class TrackerApp : Application() {
         HelpSender(db, calls, exchanges, client, PhoneLink(networks))
     }
 
-    /** The app's language for the site's words: ru, kk, else en. */
-    fun language(): String = Locale.getDefault().language.takeIf { it in LANGUAGES } ?: "en"
+    /** The site's words' language: the one the screen's words took from the phone's list -- ru, kk, else en. */
+    fun language(): String = getString(R.string.language)
 
     override fun onCreate() {
         super.onCreate()
@@ -74,7 +73,6 @@ class TrackerApp : Application() {
 
     companion object {
         const val FOLDER = "RaceGPSTracker"
-        private val LANGUAGES = setOf("ru", "kk", "en")
 
         fun of(context: Context): TrackerApp = context.applicationContext as TrackerApp
     }
