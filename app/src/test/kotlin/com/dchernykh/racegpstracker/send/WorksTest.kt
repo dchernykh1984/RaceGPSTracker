@@ -3,11 +3,23 @@ package com.dchernykh.racegpstracker.send
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
+import androidx.work.ListenableWorker
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.SynchronousExecutor
+import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
+import androidx.work.workDataOf
+import com.dchernykh.racegpstracker.TrackerApp
+import com.dchernykh.racegpstracker.data.Blocked
+import com.dchernykh.racegpstracker.data.RideState
+import com.dchernykh.racegpstracker.data.ride
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,6 +34,54 @@ class WorksTest {
         val configuration = Configuration.Builder().setExecutor(SynchronousExecutor()).build()
         WorkManagerTestInitHelper.initializeTestWorkManager(context, configuration)
     }
+
+    @After
+    fun close() = app.db.close()
+
+    private val app get() = TrackerApp.of(context)
+
+    private fun works(name: String) = WorkManager.getInstance(context).getWorkInfosForUniqueWork(name).get()
+
+    @Test
+    fun aSendingWorkWithNothingLeftToSendEndsItsChain() =
+        runBlocking {
+            val result = TestListenableWorkerBuilder<SendAfterRide>(context).build().doWork()
+            assertEquals(ListenableWorker.Result.success(), result)
+            assertTrue(works(SendAfterRide.NAME).isEmpty())
+        }
+
+    @Test
+    fun aRideA403HoldsSendsNothingAndTheWorkComesBackInAnHour() =
+        runBlocking {
+            val held =
+                ride(
+                    state = RideState.ENDED,
+                ).copy(blocked = Blocked.ENTRY_REJECTED, blockedSince = app.settings.now())
+            withContext(Dispatchers.IO) { app.db.rides().insert(held) }
+            TestListenableWorkerBuilder<SendAfterRide>(context).build().doWork()
+            assertEquals(Exchanges.RETRY_MS, works(SendAfterRide.NAME).single().initialDelayMillis)
+        }
+
+    @Test
+    fun aCallsWorkForACallNoLongerKeptEndsItsChain() =
+        runBlocking {
+            val worker =
+                TestListenableWorkerBuilder<HelpWork>(
+                    context,
+                ).setInputData(workDataOf("id" to "c0ffee02")).build()
+            assertEquals(ListenableWorker.Result.success(), worker.doWork())
+            assertTrue(works("help-c0ffee02").isEmpty())
+        }
+
+    @Test
+    fun theDailyLookAtOutsideDaysWithNoRideThereStartsNoSending() =
+        runBlocking {
+            assertEquals(
+                ListenableWorker.Result.success(),
+                TestListenableWorkerBuilder<OutsideDays>(context).build().doWork(),
+            )
+            assertTrue(works(SendAfterRide.NAME).isEmpty())
+        }
 
     @Test
     fun startEndOrAnUpdateSendsAtOnceInPlaceOfALinkWaitingItsHour() {
