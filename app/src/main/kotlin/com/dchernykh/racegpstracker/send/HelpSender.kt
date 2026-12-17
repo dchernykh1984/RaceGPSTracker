@@ -71,8 +71,8 @@ class HelpSender(
         network: Network?,
     ): HelpCall {
         calls.soon -= before.id
-        val call = before.copy(lastTryAt = elapsed())
-        calls.save(call)
+        // The call as it is now: a calling off made since the pass began goes with this request.
+        val call = calls.update(before.id) { it.copy(lastTryAt = elapsed()) } ?: return before
         val body =
             JSONObject()
                 .put("v", 1)
@@ -84,14 +84,13 @@ class HelpSender(
         runCatching { exchanges.apply(ride.id, Request(ride.key, body), reply, clock()) }
             .onFailure { if (it !is SQLiteFullException) throw it }
         val help = reply.json()?.optJSONObject("help")?.takeIf { reply.ok } ?: return call
-        val answered =
-            (calls.get(call.id) ?: call).copy(
+        return calls.update(call.id) {
+            it.copy(
                 received = help.optBoolean("received"),
-                offReceived = call.calledOff && help.optBoolean("called_off"),
+                offReceived = it.calledOff && help.optBoolean("called_off"),
                 answered = help.optBoolean("answered"),
             )
-        calls.save(answered)
-        return answered
+        } ?: call
     }
 
     /** The newest place the phone has: the call's kept one, or the newest position in Room, whichever is newer. */

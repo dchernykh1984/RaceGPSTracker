@@ -266,4 +266,45 @@ class HelpSenderTest {
             help.tick()
             assertEquals(1, sent.size) // received: the next in five minutes, not at every pass
         }
+
+    @Test
+    fun aCallingOffMadeWhileAnotherCallIsInFlightGoesWithItsOwnRequest() =
+        runBlocking {
+            val rideId = db.rides().insert(ride(state = RideState.RECORDING))
+            val ride = db.rides().get(rideId)!!
+            val later = calls.press(ride, clock, elapsed, null).first.id
+            val first = calls.press(ride, clock + 1, elapsed, null).first.id // newer: sent first
+            reply = site()
+            val calledOff =
+                HelpSender(
+                    db,
+                    calls,
+                    Exchanges(db, Cutter(db) { "a1b2c3d4e5f6" }),
+                    TrackerClient("https://x") { "en" },
+                    object : LinkSource {
+                        override fun constrained(network: Network?) = false
+
+                        override fun send(
+                            client: TrackerClient,
+                            key: String,
+                            body: JSONObject,
+                            constrained: Boolean,
+                            network: Network?,
+                        ): Reply {
+                            sent += body
+                            // The rider calls the other off while this one's request is on its way.
+                            if (body.getJSONObject("help").getString("id") ==
+                                first
+                            ) {
+                                runBlocking { calls.callOff(later) }
+                            }
+                            return reply
+                        }
+                    },
+                )
+            calledOff.tick()
+            val second = sent.single { it.getJSONObject("help").getString("id") == later }
+            assertTrue(second.getJSONObject("help").getBoolean("called_off"))
+            assertTrue(calls.get(later)!!.calledOff)
+        }
 }

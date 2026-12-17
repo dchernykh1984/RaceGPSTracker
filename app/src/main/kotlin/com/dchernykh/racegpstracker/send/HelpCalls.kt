@@ -8,6 +8,8 @@ import com.dchernykh.racegpstracker.data.RideState
 import com.dchernykh.racegpstracker.data.TrackerDatabase
 import com.dchernykh.racegpstracker.record.Fix
 import com.dchernykh.racegpstracker.record.Positions
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
@@ -33,6 +35,7 @@ class HelpCalls(
     private val put: suspend (HelpCall) -> Unit = { db.help().put(it) },
 ) {
     private val unsaved = ConcurrentHashMap<String, HelpCall>()
+    private val lock = Mutex()
 
     /** Calls to send at once: pressed, called off, or their first fresh place come. */
     val soon: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -56,15 +59,27 @@ class HelpCalls(
                 placeElapsed = place?.elapsed,
             )
         soon += call.id
-        return call to save(call)
+        return call to lock.withLock { save(call) }
     }
 
     /** The rider's calling off: told at once. */
     suspend fun callOff(id: String) {
-        val call = get(id) ?: return
-        save(call.copy(calledOff = true))
+        update(id) { it.copy(calledOff = true) } ?: return
         soon += id
     }
+
+    /**
+     * One call changed as it is now -- read and written under one lock, so what another changed
+     * meanwhile, a calling off above all, is never written over with an older copy.
+     */
+    suspend fun update(
+        id: String,
+        change: (HelpCall) -> HelpCall,
+    ): HelpCall? =
+        lock.withLock {
+            val call = get(id) ?: return@withLock null
+            change(call).also { save(it) }
+        }
 
     /** Every call as kept: Room's, each replaced by its newer copy in memory once the storage filled. */
     private suspend fun all(): Collection<HelpCall> = (db.help().all().associateBy { it.id } + unsaved).values
@@ -82,13 +97,15 @@ class HelpCalls(
     suspend fun fix(fix: Fix): Boolean {
         val place = place(fix)
         var now = false
-        for ((call, _) in open()) {
-            if ((call.placeT ?: 0) > place.t) continue
-            if (!fresh(call, call.placeElapsed, elapsed()) && fresh(call, place.elapsed, elapsed())) {
-                soon += call.id
-                now = true
+        for ((open, _) in open()) {
+            update(open.id) { call ->
+                if ((call.placeT ?: 0) > place.t) return@update call
+                if (!fresh(call, call.placeElapsed, elapsed()) && fresh(call, place.elapsed, elapsed())) {
+                    soon += call.id
+                    now = true
+                }
+                call.copy(lat = place.lat, lon = place.lon, placeT = place.t, placeElapsed = place.elapsed)
             }
-            save(call.copy(lat = place.lat, lon = place.lon, placeT = place.t, placeElapsed = place.elapsed))
         }
         return now
     }
@@ -107,7 +124,7 @@ class HelpCalls(
      * is the answer itself, not an error to pass on: the call goes from memory all the same.
      */
     @Suppress("SwallowedException")
-    suspend fun save(call: HelpCall): Boolean {
+    private suspend fun save(call: HelpCall): Boolean {
         if (unsaved.containsKey(call.id)) {
             unsaved[call.id] = call
             return false
