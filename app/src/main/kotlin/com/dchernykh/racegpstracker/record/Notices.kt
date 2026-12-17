@@ -77,6 +77,9 @@ object Notices {
                 .setContentTitle(context.getString(text))
                 .setAutoCancel(true)
                 .setContentIntent(openApp(context))
+                // Android 7 has no channels: a high priority with a sound pops it up, as the channel does later.
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setDefaults(NotificationCompat.DEFAULT_SOUND)
                 .build()
         // Each kind its own: a full storage and the location off are both said, neither hiding the other.
         if (allowed(context)) NotificationManagerCompat.from(context).notify(text, notice)
