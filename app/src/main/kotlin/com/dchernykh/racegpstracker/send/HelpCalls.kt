@@ -185,9 +185,7 @@ class HelpCalls(
 
         /**
          * Under a minute old at the press: by elapsed realtime, or -- the phone restarted since, its
-         * elapsed realtime begun again -- by the fix's own time against the press's. A restart is the
-         * boots' count when Android gives it; else elapsed realtime behind the press's, which a new boot
-         * up longer than the old one was at the press no longer shows.
+         * elapsed realtime begun again -- by the fix's own time against the press's ([restarted]).
          */
         fun fresh(
             call: HelpCall,
@@ -196,20 +194,25 @@ class HelpCalls(
             elapsedNow: Long,
             bootNow: Int?,
         ): Boolean {
-            val restarted =
-                if (call.pressedBoot != null &&
-                    bootNow != null
-                ) {
-                    bootNow != call.pressedBoot
-                } else {
-                    call.pressedElapsed > elapsedNow
-                }
+            val restarted = restarted(call.pressedBoot, bootNow, call.pressedElapsed, elapsedNow)
             return if (restarted) {
                 placeT != null && placeT >= call.t - MINUTE_MS
             } else {
                 placeElapsed != null && placeElapsed >= call.pressedElapsed - MINUTE_MS
             }
         }
+
+        /**
+         * The phone restarted since a moment of [then] boots and [elapsedThen]: the boots' count changed,
+         * when Android gives it, or elapsed realtime is behind -- either proves it, as a ROM may keep no
+         * count and a new boot up longer than the old one was shows no elapsed realtime behind.
+         */
+        fun restarted(
+            then: Int?,
+            now: Int?,
+            elapsedThen: Long,
+            elapsedNow: Long,
+        ) = (then != null && now != null && then != now) || elapsedThen > elapsedNow
 
         /** A call's own id: 16 hex digits, random. */
         fun newId(): String {
