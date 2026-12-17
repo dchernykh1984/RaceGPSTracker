@@ -1,0 +1,35 @@
+package com.dchernykh.racegpstracker
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.util.Locale
+
+@RunWith(RobolectricTestRunner::class)
+class TrackerAppTest {
+    private val default = Locale.getDefault()
+    private val app get() = TrackerApp.of(ApplicationProvider.getApplicationContext<Context>())
+
+    @After
+    fun restore() = Locale.setDefault(default)
+
+    @Test
+    @Config(qualifiers = "ru")
+    fun theSitesWordsFollowTheLanguageTheScreenTookNotTheListsFirst() {
+        Locale.setDefault(Locale.GERMAN) // the phone's first language, which the app has no words for
+        assertEquals("ru", app.language())
+    }
+
+    @Test
+    @Config(qualifiers = "kk")
+    fun aKazakhScreenAsksTheSiteInKazakh() = assertEquals("kk", app.language())
+
+    @Test
+    @Config(qualifiers = "fr")
+    fun aLanguageTheAppHasNoWordsForIsEnglish() = assertEquals("en", app.language())
+}
