@@ -114,7 +114,14 @@ class Sender(
     ) {
         val recording = ride.state == RideState.RECORDING
         val constrained = link.constrained(network)
-        val request = exchanges.next(ride, pace.good(constrained), clock(), pace.piecesPaused(elapsed()))
+        val request =
+            exchanges.next(
+                ride,
+                pace.good(constrained),
+                clock(),
+                pace.piecesPaused(elapsed()),
+                pace.opensBurst(constrained),
+            )
         if (request == null) {
             pace.skip(elapsed(), recording)
             return

@@ -52,14 +52,17 @@ class PaceTest {
     }
 
     @Test
-    fun aConstrainedLinkSendsFiveThenWaitsAMinute() {
+    fun aConstrainedLinksBurstIsThePositionAloneAndFivePiecesThenAMinute() {
         val pace = Pace()
+        assertTrue(pace.opensBurst(constrained = true))
+        assertFalse(pace.opensBurst(constrained = false))
         val waits =
-            (1..6).map {
+            (1..7).map {
                 pace.after(more, now = 0, tookMs = 0, recording = true, constrained = true)
-                pace.nextAt
+                pace.nextAt to pace.opensBurst(constrained = true)
             }
-        assertEquals(listOf(0L, 0, 0, 0, 60_000, 0), waits)
+        val inBurst = 0L to false
+        assertEquals(listOf(inBurst, inBurst, inBurst, inBurst, inBurst, 60_000L to true, inBurst), waits)
     }
 
     @Test

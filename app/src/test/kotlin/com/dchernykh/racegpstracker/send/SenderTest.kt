@@ -7,6 +7,7 @@ import com.dchernykh.racegpstracker.data.Blocked
 import com.dchernykh.racegpstracker.data.Piece
 import com.dchernykh.racegpstracker.data.PieceCode
 import com.dchernykh.racegpstracker.data.PieceState
+import com.dchernykh.racegpstracker.data.Position
 import com.dchernykh.racegpstracker.data.RideState
 import com.dchernykh.racegpstracker.data.TrackerDatabase
 import com.dchernykh.racegpstracker.data.ride
@@ -32,9 +33,11 @@ class SenderTest {
     private val sent = mutableListOf<JSONObject>()
     private var reply = Reply(200, """{"held": [], "refused": [], "waiting": [], "finished": false, "whole": false}""")
 
+    private var thin = false
+
     private val link =
         object : LinkSource {
-            override fun constrained(network: Network?) = false
+            override fun constrained(network: Network?) = thin
 
             override fun send(
                 client: TrackerClient,
@@ -67,6 +70,34 @@ class SenderTest {
             elapsed = 2_000
             assertEquals(16_000L, sender.tick()) // not due: nothing sent
             assertEquals(1, sent.size)
+        }
+
+    @Test
+    fun aThinLinksBurstBeginsWithTheNewestPositionAloneThenThePiece() =
+        runBlocking {
+            thin = true
+            val rideId = db.rides().insert(ride(state = RideState.RECORDING).copy(firstSeq = 1))
+            repeat(120) { s ->
+                val t = 1_797_236_340_000 + s * 1000L
+                val position =
+                    Position(
+                        rideId = rideId,
+                        t = t,
+                        clock = t,
+                        lat = 43_238_100 + s,
+                        lon = 76_945_000,
+                        acc = 6,
+                        speed = 83,
+                        battery = 71,
+                        flags = 0,
+                    )
+                db.positions().insertRow(position)
+            }
+            sender.tick()
+            sender.tick()
+            assertTrue(sent[0].has("now"))
+            assertFalse(sent[0].has("piece")) // a minute waits to be cut, and goes in the next request
+            assertEquals(60, sent[1].getJSONObject("piece").getInt("count"))
         }
 
     @Test
