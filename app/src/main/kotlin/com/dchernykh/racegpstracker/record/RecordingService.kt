@@ -116,12 +116,14 @@ class RecordingService : LifecycleService() {
             ) {
                 Notices.show(this, R.string.sending_title)
             }
-            // Fixes pass this loop each second; without them the alarm does, and the end is looked at here (R2).
+            // Fixes pass this loop each second; without them the alarm does (R2).
             val fed = withContext(Dispatchers.Main) { listening != null }
             if (!fed) wake.acquire(if (app.calls.unreceived()) CALL_HOLD_MS else BURST_MS)
             val next =
                 runCatching {
-                    if (!fed) Rides.endPast(app.db, app.settings.now()).forEach { app.files.end(it) }
+                    // The event's end by the clock set right at every pass: a listener may hear no fix for long --
+                    // indoors after the finish, the location turned off -- and a fix alone would never end it (R2).
+                    Rides.endPast(app.db, app.settings.now()).forEach { app.files.end(it) }
                     listOfNotNull(app.sender.tick(), app.help.tick()).minOrNull()
                 }.onFailure { if (it is CancellationException) throw it }
                     .getOrElse {
