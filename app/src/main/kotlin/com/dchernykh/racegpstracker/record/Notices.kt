@@ -15,6 +15,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.dchernykh.racegpstracker.MainActivity
 import com.dchernykh.racegpstracker.R
+import com.dchernykh.racegpstracker.TrackerApp
 
 /** The recording's ongoing notification and the notices that say why it stopped (R2). */
 object Notices {
@@ -79,6 +80,25 @@ object Notices {
                 .build()
         // Each kind its own: a full storage and the location off are both said, neither hiding the other.
         if (allowed(context)) NotificationManagerCompat.from(context).notify(text, notice)
+    }
+
+    /**
+     * That the recording stopped, said only while a ride records: a service that only sends after End --
+     * killed, restarted, refused -- has no recording to tell of (R2).
+     */
+    suspend fun stopped(
+        context: Context,
+        @StringRes text: Int,
+    ) {
+        if (TrackerApp
+                .of(context)
+                .db
+                .rides()
+                .recording()
+                .isNotEmpty()
+        ) {
+            post(context, text)
+        }
     }
 
     /** A notice no longer true taken away: the location back on, room on the storage again. */
