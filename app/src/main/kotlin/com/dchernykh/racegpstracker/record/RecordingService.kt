@@ -55,6 +55,9 @@ class RecordingService : LifecycleService() {
     private var mayListen = false
     private var fullAt = 0L
 
+    /** What the service's own notice says now: shown again only when a pass changes it. */
+    @Volatile private var said = 0
+
     private val wake by lazy {
         (getSystemService(POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tracker:send")
@@ -121,6 +124,12 @@ class RecordingService : LifecycleService() {
                     now = SystemClock::elapsedRealtime,
                 ) { Log.w(TAG, "a pass of a sender failed", it) }
             val calling = app.calls.unreceived()
+            // The notice says what the service does now, posted again only when that changed.
+            val title = passTitle(calling, recording, listens)
+            if (title != said) {
+                said = title
+                Notices.show(this, title)
+            }
             val then = Passes.then(next, SystemClock.elapsedRealtime(), fed, recording, listens)
             if (then != Passes.Then.AtOnce && !calling && wake.isHeld) wake.release()
             follow(then, calling)
@@ -155,19 +164,10 @@ class RecordingService : LifecycleService() {
                     .recording()
                     .isNotEmpty()
         val listens = recording || app.calls.wantsFix()
-        if (!listens && withContext(Dispatchers.Main) { starts == begun && stopListening() }) {
-            Notices.show(this, R.string.sending_title)
-        }
+        if (!listens) withContext(Dispatchers.Main) { if (starts == begun) stopListening() }
         val fed =
             withContext(Dispatchers.Main) {
-                if (listens && listening == null && mayListen) {
-                    listen()
-                    // Its notice says what it does again: recording, or listening for a call's place.
-                    Notices.show(
-                        this@RecordingService,
-                        if (recording) R.string.recording_title else R.string.help_title,
-                    )
-                }
+                if (listens && listening == null && mayListen) listen()
                 listening != null
             }
         return Pass(recording, listens, fed)
@@ -222,6 +222,7 @@ class RecordingService : LifecycleService() {
         val permitted = locationPermitted(this)
         val records = records(permitted, fromScreen || forHelp)
         if (!foreground(records, title(forHelp, records))) return START_NOT_STICKY
+        said = title(forHelp, records)
         mayListen = records
         TrackerApp.of(this).sender.now()
         ticks.trySend(Unit)
@@ -382,6 +383,16 @@ class RecordingService : LifecycleService() {
             screens: Boolean,
             sdk: Int = Build.VERSION.SDK_INT,
         ): Boolean = permitted && (screens || sdk <= Build.VERSION_CODES.Q)
+
+        /**
+         * What the notice says after a pass (R7): a call the site has not yet received -- or one whose
+         * fresh place alone is listened for -- before the ride, then the ride, then what waits to be sent.
+         */
+        fun passTitle(
+            calling: Boolean,
+            recording: Boolean,
+            listens: Boolean,
+        ): Int = title(calling || (listens && !recording), recording)
 
         /** What the service's own notice says it does. */
         fun title(

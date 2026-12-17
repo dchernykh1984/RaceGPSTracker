@@ -7,6 +7,7 @@ import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import com.dchernykh.racegpstracker.R
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -75,5 +76,25 @@ class RecordingServiceTest {
         RecordingService.storageFull = true // as a position the storage could not take sets it
         started.destroy()
         assertFalse(RecordingService.storageFull) // the screen's restart is not held back by a service gone
+    }
+
+    @Test
+    fun theNoticeSaysACallUntilTheSiteHasItThenTheRideAgain() {
+        // Start during a call the site has not yet received: the call first.
+        assertEquals(R.string.help_title, RecordingService.passTitle(calling = true, recording = true, listens = true))
+        // The call received: the ride's notice again, not the call's for the rest of the ride.
+        assertEquals(
+            R.string.recording_title,
+            RecordingService.passTitle(calling = false, recording = true, listens = true),
+        )
+        // Listening only for a call's fresh place.
+        assertEquals(
+            R.string.help_title,
+            RecordingService.passTitle(calling = false, recording = false, listens = true),
+        )
+        assertEquals(
+            R.string.sending_title,
+            RecordingService.passTitle(calling = false, recording = false, listens = false),
+        )
     }
 }
