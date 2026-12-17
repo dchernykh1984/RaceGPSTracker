@@ -57,7 +57,8 @@ class FolderStore(
         bytes: ByteArray,
         sync: Boolean,
     ) {
-        // A file deleted meanwhile is not made again without its header, as MediaStore's is not.
+        // A file deleted meanwhile is not made again without its header, as MediaStore's is not (Android 10's
+        // checked by its store).
         if (!File(handle).exists()) throw FileNotFoundException(handle)
         FileOutputStream(handle, true).use { out ->
             out.write(bytes)
