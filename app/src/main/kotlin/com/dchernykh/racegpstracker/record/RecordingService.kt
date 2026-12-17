@@ -162,7 +162,14 @@ class RecordingService : LifecycleService() {
         }
         val fed =
             withContext(Dispatchers.Main) {
-                if (listens && listening == null && mayListen) listen()
+                if (listens && listening == null && mayListen) {
+                    listen()
+                    // Its notice says what it does again: recording, or listening for a call's place.
+                    Notices.show(
+                        this@RecordingService,
+                        if (recording) R.string.recording_title else R.string.help_title,
+                    )
+                }
                 listening != null
             }
         return Pass(recording, listens, fed)
