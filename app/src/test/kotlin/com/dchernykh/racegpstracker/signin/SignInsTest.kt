@@ -126,6 +126,8 @@ class SignInsTest {
             assertEquals("key-2", ride.key)
             assertNull(ride.blocked)
             assertEquals(1_797_379_200_000, ride.endsAt)
+            assertEquals("A", ride.riderName) // whose entry the agreement is for
+            assertEquals("15", ride.bib)
             assertFalse(ride.endsKnown) // an end counts only once given since a Start (R2)
         }
 

@@ -59,4 +59,5 @@
     <string name="allow">Рұқсат беру</string>
     <string name="warn_storage">Сапар файлына жадқа рұқсат қажет</string>
     <string name="warn_precise">Нақты геолокацияға рұқсат беріңіз: тректе спутник координаттары қажет</string>
+    <string name="rider_bib">%1$s, нөмірі %2$s</string>
 </resources>

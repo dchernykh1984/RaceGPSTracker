@@ -9,6 +9,7 @@
 | key | text | the ride's own key, from the key's answer; a new key for the same entry replaces it and clears `key_gone` (R4) |
 | title | text | the event's name in the phone's language |
 | ends_at | Long (ms, UTC) | the event's end and margin, from the key's answer, refreshed by every answer |
+| rider_name, bib | text | the entry's rider and bib as the key's answer names them: whose entry the agreement is for (FR-002) |
 | blocked, blocked_since | none / update / key_gone / entry_rejected, Long | a 400, 401 or 403 on that ride and the moment of its last refusal, kept through a restart for the screen and the hourly tries (the next an hour after it; at once after the app's update for a 400) |
 | file_uri | text | the ride's file as MediaStore or the folder named it, so a restart appends to that one, never to a "(1)" copy |
 | last_answer_at | Long (ms), null | when the site last answered for this ride, for the screen after a restart (FR-013) |

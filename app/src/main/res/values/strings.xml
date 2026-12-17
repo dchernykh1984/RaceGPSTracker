@@ -59,4 +59,5 @@
     <string name="allow">Allow</string>
     <string name="warn_storage">The ride\'s file needs the storage permission</string>
     <string name="warn_precise">Allow the precise location: the track needs the satellites\' position</string>
+    <string name="rider_bib">%1$s, bib %2$s</string>
 </resources>
