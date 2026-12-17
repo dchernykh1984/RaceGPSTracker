@@ -88,14 +88,11 @@ class Exchanges(
         good: Boolean,
         now: Long,
     ): Request {
-        val finished = ride.finishedPieces?.takeIf { ride.state == RideState.ENDED && !ride.finishedTold }
-        if (finished != null) {
-            body.put("finished", JSONObject().put("pieces", finished))
-            return Request(ride.key, body, finished = finished)
-        }
-        val piece = waiting(ride.id, now) ?: cutter.cut(ride.id, good)
-        // Nothing to cut: the cut itself said an ended ride's last number (R3).
-        if (piece == null) return Request(ride.key, body)
+        finishedWord(ride, body)?.let { return it }
+        val piece =
+            waiting(ride.id, now) ?: cutter.cut(ride.id, good)
+                // Nothing to cut: the cut itself said an ended ride's last number (R3), the word in this request.
+                ?: return db.rides().get(ride.id)?.let { finishedWord(it, body) } ?: Request(ride.key, body)
         body.put("piece", JSONObject(piece.body))
         return Request(ride.key, body, pieceSeq = piece.seq)
     }
@@ -257,6 +254,17 @@ class Exchanges(
         const val OUTSIDE_DAYS_MS = 60 * 60 * 1000L
         const val RETRY_MS = 60 * 60 * 1000L
         private const val TAG = "Exchanges"
+
+        /** The word `finished` with the last piece's number: once every position is cut, until the site has it. */
+        private fun finishedWord(
+            ride: Ride,
+            body: JSONObject,
+        ): Request? {
+            val finished =
+                ride.finishedPieces?.takeIf { ride.state == RideState.ENDED && !ride.finishedTold } ?: return null
+            body.put("finished", JSONObject().put("pieces", finished))
+            return Request(ride.key, body, finished = finished)
+        }
 
         /** Every number from the ride's `first_seq` to its `finished_pieces` named by the answer (R4). */
         private fun covers(
