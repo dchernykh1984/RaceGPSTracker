@@ -282,9 +282,14 @@ class RecordingService : LifecycleService() {
         @Volatile
         private var instance: RecordingService? = null
 
-        /** The alarm's wake: the running service's loop looks at its pace. */
+        /**
+         * The alarm's wake: the running service's loop looks at its pace. The CPU is held from here
+         * -- the alarm's broadcast holds it only while it runs --, and the pass lets it go.
+         */
         fun tick() {
-            instance?.ticks?.trySend(Unit)
+            val service = instance ?: return
+            service.wake.acquire(BURST_MS)
+            service.ticks.trySend(Unit)
         }
 
         /** From the screen: records, with the location type (R2). */
