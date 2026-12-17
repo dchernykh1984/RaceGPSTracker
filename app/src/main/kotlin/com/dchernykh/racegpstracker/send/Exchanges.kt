@@ -55,7 +55,8 @@ class Exchanges(
 ) {
     /**
      * The next request, or null while a 403 holds the ride: the key's every request is refused, so
-     * nothing goes but the hourly try. A 400 holds the pieces alone: the newest position goes on.
+     * nothing goes but the hourly try. A 400 holds the pieces alone: the newest position goes on
+     * while the ride records; an ended one has nothing new to say before its hourly try.
      */
     suspend fun next(
         ride: Ride,
@@ -64,7 +65,8 @@ class Exchanges(
         piecesPaused: Boolean,
     ): Request? {
         val retry = ride.blocked != null && now - (ride.blockedSince ?: 0) >= RETRY_MS
-        if (ride.blocked == Blocked.ENTRY_REJECTED && !retry) return null
+        val silent = ride.blocked == Blocked.ENTRY_REJECTED || ride.state == RideState.ENDED
+        if (ride.blocked != null && !retry && silent) return null
         val body = JSONObject().put("v", 1)
         db.positions().newest(ride.id)?.let { body.put("now", now(it)) }
         val held = (ride.blocked != null && !retry) || piecesPaused
