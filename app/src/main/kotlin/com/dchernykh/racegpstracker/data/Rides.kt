@@ -58,6 +58,17 @@ object Rides {
             .filter { past(it, now) }
             .mapNotNull { end(db, it.id, now) }
 
+    /** At the phone's start a ride whose key is gone is ended rather than started again (R4): the rides ended. */
+    suspend fun endKeyGone(
+        db: TrackerDatabase,
+        now: Long,
+    ): List<Ride> =
+        db
+            .rides()
+            .recording()
+            .filter { it.blocked == Blocked.KEY_GONE }
+            .mapNotNull { end(db, it.id, now) }
+
     /**
      * Whether the event's end has passed at moment [t], by the satellites' time or the clock set
      * right: only an end the site gave since this Start counts (R2).
