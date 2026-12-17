@@ -1,0 +1,93 @@
+package com.dchernykh.racegpstracker.ui
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.dchernykh.racegpstracker.R
+import com.dchernykh.racegpstracker.data.Ride
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class TrackerScreenTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private var helped = 0
+
+    private val actions =
+        object : Actions {
+            override fun signIn() = Unit
+
+            override fun start(ride: Ride) = Unit
+
+            override fun end(ride: Ride) = Unit
+
+            override fun share(ride: Ride) = Unit
+
+            override fun agree(
+                ride: Ride,
+                yes: Boolean,
+            ) = Unit
+
+            override fun help() {
+                helped++
+            }
+
+            override fun callOff(id: String) = Unit
+
+            override fun fix(warning: Warning) = Unit
+        }
+
+    private fun show() =
+        rule.setContent {
+            MaterialTheme { TrackerScreen(Shown(), "en", "0.0.0", actions) }
+        }
+
+    private fun text(id: Int) = context.getString(id)
+
+    @Test
+    fun helpHeldTwoSecondsAsksToConfirmAndSendsOnlyThen() {
+        show()
+        rule.mainClock.autoAdvance = false
+        val help = rule.onNodeWithText(text(R.string.help))
+        help.performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(2_100)
+        help.performTouchInput { up() }
+        rule.mainClock.autoAdvance = true
+        rule.onNodeWithText(text(R.string.help_confirm)).assertIsDisplayed()
+        assertEquals(0, helped)
+        rule.onNodeWithText(text(R.string.help_send)).performClick()
+        assertEquals(1, helped)
+    }
+
+    @Test
+    fun aShortTapCallsNoOne() {
+        show()
+        rule.onNodeWithText(text(R.string.help)).performClick()
+        rule.onNodeWithText(text(R.string.help_confirm)).assertDoesNotExist()
+        assertEquals(0, helped)
+    }
+
+    @Test
+    fun aScreenReadersTapOpensTheConfirmationAtOnce() {
+        show()
+        rule
+            .onNode(hasClickAction() and hasAnyDescendant(hasText(text(R.string.help))))
+            .performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithText(text(R.string.help_confirm)).assertIsDisplayed()
+    }
+}
