@@ -9,6 +9,9 @@ import com.dchernykh.racegpstracker.data.Settings
 import com.dchernykh.racegpstracker.data.SignIn
 import com.dchernykh.racegpstracker.data.TrackerDatabase
 import com.dchernykh.racegpstracker.net.TrackerClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -64,16 +67,20 @@ class SignIns(
     suspend fun open(link: Uri): Opened {
         val code = link.getQueryParameter("code")
         if (!ours(link) || code.isNullOrEmpty()) return Opened.NotOurs
-        val kept = db.signIn().get()
-        val state = link.getQueryParameter("state")
-        val verifier = kept?.verifier?.takeIf { state != null && state == kept.state }
-        val reply = client.keys(code, settings.installation, verifier)
-        if (verifier != null) db.signIn().clear()
-        val answer = reply.json()
-        return when {
-            reply.ok && answer != null -> Opened.Ride(keep(answer), agree = !agreed(answer))
-            reply.status == 0 || reply.status >= SERVER_ERRORS -> Opened.NoAnswer
-            else -> Opened.Refused
+        // Off the main thread, and to its end once asked: the site spends the code and gives up this phone's
+        // older key for the entry with its answer, so a screen turned meanwhile must not lose the new one (R6).
+        return withContext(NonCancellable + Dispatchers.IO) {
+            val kept = db.signIn().get()
+            val state = link.getQueryParameter("state")
+            val verifier = kept?.verifier?.takeIf { state != null && state == kept.state }
+            val reply = client.keys(code, settings.installation, verifier)
+            if (verifier != null) db.signIn().clear()
+            val answer = reply.json()
+            when {
+                reply.ok && answer != null -> Opened.Ride(keep(answer), agree = !agreed(answer))
+                reply.status == 0 || reply.status >= SERVER_ERRORS -> Opened.NoAnswer
+                else -> Opened.Refused
+            }
         }
     }
 
