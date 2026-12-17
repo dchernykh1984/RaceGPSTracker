@@ -180,8 +180,11 @@ class Exchanges(
         val whole = (answer.optBoolean("whole") || lost) && ride.finishedTold && covers(ride, held + refused + later)
         ride = ride.copy(whole = whole)
         db.rides().update(ride)
+        // The word finished the site did not take -- busy, it answers false -- waits the usual pace, never at once.
         val more =
-            request.pieceSeq != null || request.finished != null || db.positions().uncut(ride.id) >= Cutter.MINUTE
+            request.pieceSeq != null ||
+                (request.finished != null && ride.finishedTold) ||
+                db.positions().uncut(ride.id) >= Cutter.MINUTE
         return Outcome.Answered(more = more && !eventLater, eventLater = eventLater)
     }
 
