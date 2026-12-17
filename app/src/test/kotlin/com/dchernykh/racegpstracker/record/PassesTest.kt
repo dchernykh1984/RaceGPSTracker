@@ -1,5 +1,7 @@
 package com.dchernykh.racegpstracker.record
 
+import android.database.sqlite.SQLiteFullException
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -52,4 +54,30 @@ class PassesTest {
         assertEquals(false, Passes.tryRoomAgain(full, full + 60_000, freeBytes = Passes.ROOM_BYTES - 1))
         assertEquals(true, Passes.tryRoomAgain(full, full + 60_000, freeBytes = Passes.ROOM_BYTES))
     }
+
+    @Test
+    fun aCallGoesWhenTheTracksSenderFailsAndThatSenderTriesAgainInAMinute() =
+        runBlocking {
+            var called = false
+            val failures = mutableListOf<Throwable>()
+            val next =
+                Passes.senders(
+                    calls = {
+                        called = true
+                        now + 60_000
+                    },
+                    track = { throw SQLiteFullException("database or disk is full") },
+                    now = { now },
+                ) { failures += it }
+            assertEquals(true, called)
+            assertEquals(1, failures.size)
+            assertEquals(now + Passes.MINUTE_MS, next)
+        }
+
+    @Test
+    fun aPassIsTheEarlierOfBothSendersAndNullWhenNeitherHasAnythingLeft() =
+        runBlocking {
+            assertEquals(now + 15_000, Passes.senders({ now + 60_000 }, { now + 15_000 }, { now }) {})
+            assertEquals(null, Passes.senders({ null }, { null }, { now }) {})
+        }
 }
