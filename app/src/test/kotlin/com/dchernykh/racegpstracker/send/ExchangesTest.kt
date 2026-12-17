@@ -118,6 +118,18 @@ class ExchangesTest {
         }
 
     @Test
+    fun atEndWithEveryPositionCutTheLastNumberGoesInTheSameRequest() =
+        runBlocking {
+            record(60)
+            exchanges.apply(rideId, exchanges.next(ride(), true, 0, false)!!, answer(), now = 1)
+            val piece = exchanges.next(ride(), good = false, now = 2, piecesPaused = false)!!
+            exchanges.apply(rideId, piece, answer(held = "[[1, 1]]", piece = """{"result": "kept"}"""), now = 3)
+            Rides.end(db, rideId, now = 4)
+            val end = exchanges.next(ride(), good = false, now = 5, piecesPaused = false)!!
+            assertEquals(1, end.body.getJSONObject("finished").getInt("pieces")) // not a minute later
+        }
+
+    @Test
     fun aPieceIsColumnsOfDifferencesFlagsToo() =
         runBlocking {
             record(3)
