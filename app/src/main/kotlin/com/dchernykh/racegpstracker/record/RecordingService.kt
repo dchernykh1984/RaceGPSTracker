@@ -277,6 +277,9 @@ class RecordingService : LifecycleService() {
         manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, FIX_EVERY_MS, 0f, listener, Looper.getMainLooper())
         listening = listener
         listens = true
+        // Recording again: what said it stopped is true no more.
+        Notices.clear(this, R.string.recording_stopped)
+        Notices.clear(this, R.string.permission_gone)
         if (!manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) Notices.post(this, R.string.location_off)
     }
 
