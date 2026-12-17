@@ -59,4 +59,5 @@
     <string name="allow">Разрешить</string>
     <string name="warn_storage">Для файла поездки нужно разрешение на доступ к памяти</string>
     <string name="warn_precise">Разрешите точную геолокацию: треку нужны координаты со спутников</string>
+    <string name="rider_bib">%1$s, номер %2$s</string>
 </resources>

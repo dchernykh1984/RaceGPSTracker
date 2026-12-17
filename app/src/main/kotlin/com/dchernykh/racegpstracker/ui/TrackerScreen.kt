@@ -125,7 +125,7 @@ fun TrackerScreen(
         HelpPart(shown.calls, shown.rides, shown.now, actions)
         Text(stringResource(R.string.version, version), style = MaterialTheme.typography.bodySmall)
     }
-    shown.agreeing?.let { Agreement(it, actions) }
+    shown.agreeing?.let { Agreement(it, language, actions) }
 }
 
 @Composable
@@ -150,6 +150,7 @@ private fun RideCard(
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(Words.title(ride, language), style = MaterialTheme.typography.titleMedium)
+            Text(Words.rider(ride))
             Text(ride.firstDay, style = MaterialTheme.typography.bodySmall)
             Text(stringResource(Words.state(ride)))
             counts?.let { Text(stringResource(R.string.counts, it.recorded, it.sent, it.recorded - it.sent)) }
@@ -251,6 +252,7 @@ private fun CallRow(
 @Composable
 private fun Agreement(
     ride: Ride,
+    language: String,
     actions: Actions,
 ) {
     AlertDialog(
@@ -258,6 +260,9 @@ private fun Agreement(
         title = { Text(stringResource(R.string.agree_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Which event and whose entry: a link may come from another phone, or another account.
+                Text(Words.title(ride, language), style = MaterialTheme.typography.titleSmall)
+                Text(Words.rider(ride))
                 Text(ride.whoSees)
                 Text(stringResource(R.string.agree_needed))
             }

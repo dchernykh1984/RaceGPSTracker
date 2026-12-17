@@ -49,6 +49,9 @@ data class Ride(
     @ColumnInfo(name = "first_day") val firstDay: String = "",
     /** Who will see where the rider is, the site's words for the agreement. */
     @ColumnInfo(name = "who_sees") val whoSees: String = "",
+    /** The entry's rider and bib as the key's answer names them: whose entry the agreement is for. */
+    @ColumnInfo(name = "rider_name") val riderName: String = "",
+    val bib: String = "",
     @ColumnInfo(name = "ends_at") val endsAt: Long? = null,
     val blocked: String? = null,
     @ColumnInfo(name = "blocked_since") val blockedSince: Long? = null,

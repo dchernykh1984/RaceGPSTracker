@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "9a0a13076066ccc65dac4a82fbc2d9cf",
+    "identityHash": "36cb2204b9e9b751c83375a2332df6b5",
     "entities": [
       {
         "tableName": "rides",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `event_id` INTEGER NOT NULL, `entry_id` INTEGER NOT NULL, `key` TEXT NOT NULL, `titles` TEXT NOT NULL, `first_day` TEXT NOT NULL, `who_sees` TEXT NOT NULL, `ends_at` INTEGER, `blocked` TEXT, `blocked_since` INTEGER, `file_uri` TEXT, `last_answer_at` INTEGER, `ends_known` INTEGER NOT NULL, `state` TEXT NOT NULL, `next_seq` INTEGER NOT NULL, `first_seq` INTEGER, `started_at` INTEGER, `ended_at` INTEGER, `finished_pieces` INTEGER, `finished_told` INTEGER NOT NULL, `whole` INTEGER NOT NULL, `agreed` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `event_id` INTEGER NOT NULL, `entry_id` INTEGER NOT NULL, `key` TEXT NOT NULL, `titles` TEXT NOT NULL, `first_day` TEXT NOT NULL, `who_sees` TEXT NOT NULL, `rider_name` TEXT NOT NULL, `bib` TEXT NOT NULL, `ends_at` INTEGER, `blocked` TEXT, `blocked_since` INTEGER, `file_uri` TEXT, `last_answer_at` INTEGER, `ends_known` INTEGER NOT NULL, `state` TEXT NOT NULL, `next_seq` INTEGER NOT NULL, `first_seq` INTEGER, `started_at` INTEGER, `ended_at` INTEGER, `finished_pieces` INTEGER, `finished_told` INTEGER NOT NULL, `whole` INTEGER NOT NULL, `agreed` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -47,6 +47,18 @@
           {
             "fieldPath": "whoSees",
             "columnName": "who_sees",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "riderName",
+            "columnName": "rider_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bib",
+            "columnName": "bib",
             "affinity": "TEXT",
             "notNull": true
           },
@@ -450,7 +462,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9a0a13076066ccc65dac4a82fbc2d9cf')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '36cb2204b9e9b751c83375a2332df6b5')"
     ]
   }
 }

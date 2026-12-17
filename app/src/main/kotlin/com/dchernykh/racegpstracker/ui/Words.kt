@@ -1,6 +1,8 @@
 package com.dchernykh.racegpstracker.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import com.dchernykh.racegpstracker.R
 import com.dchernykh.racegpstracker.data.Blocked
 import com.dchernykh.racegpstracker.data.HelpCall
@@ -30,6 +32,11 @@ object Words {
                 .orEmpty()
         }
     }
+
+    /** The entry's rider, and the bib when the site gave one. */
+    @Composable
+    fun rider(ride: Ride): String =
+        if (ride.bib.isBlank()) ride.riderName else stringResource(R.string.rider_bib, ride.riderName, ride.bib)
 
     @StringRes
     fun state(ride: Ride): Int =

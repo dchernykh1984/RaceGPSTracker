@@ -119,6 +119,8 @@ class SignIns(
                     titles = event.optJSONObject("title")?.toString() ?: "{}",
                     firstDay = event.optString("first_day"),
                     whoSees = event.optString("who_sees"),
+                    riderName = rider.optString("name"),
+                    bib = rider.optString("bib"),
                     endsAt = event.optLong("ends_at").takeIf { it > 0 },
                 )
         val unblocked = if (ride.blocked == Blocked.KEY_GONE) ride.copy(blocked = null, blockedSince = null) else ride
