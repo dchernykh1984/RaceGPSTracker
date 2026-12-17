@@ -56,4 +56,6 @@
     <string name="warn_location">Қолданбаға геолокацияға рұқсат жоқ</string>
     <string name="open_settings">Баптаулар</string>
     <string name="power_bank">Бірнеше күндік сапарға пауэрбанк қажет</string>
+    <string name="allow">Рұқсат беру</string>
+    <string name="warn_storage">Сапар файлына жадқа рұқсат қажет</string>
 </resources>

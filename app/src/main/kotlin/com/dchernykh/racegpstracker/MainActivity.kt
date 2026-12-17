@@ -188,7 +188,7 @@ class MainActivity : ComponentActivity() {
             override fun share(ride: Ride) = SystemSettings.share(this@MainActivity, ride)
 
             override fun fix(warning: Warning) {
-                if (warning == Warning.LOCATION) {
+                if (warning == Warning.LOCATION || warning == Warning.STORAGE) {
                     permissions.launch(SystemSettings.needed().toTypedArray())
                 } else {
                     SystemSettings.open(this@MainActivity, warning)

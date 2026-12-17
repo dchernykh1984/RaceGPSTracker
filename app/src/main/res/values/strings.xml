@@ -56,4 +56,6 @@
     <string name="warn_location">The app may not take your location</string>
     <string name="open_settings">Settings</string>
     <string name="power_bank">A ride of days needs a power bank</string>
+    <string name="allow">Allow</string>
+    <string name="warn_storage">The ride\'s file needs the storage permission</string>
 </resources>
