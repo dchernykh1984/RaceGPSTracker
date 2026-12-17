@@ -46,6 +46,9 @@ class RecordingService : LifecycleService() {
     private var unwatch: () -> Unit = {}
     private var waker: Job? = null
     private var alarmAt = 0L
+
+    /** The starts of this service, counted on the main thread. */
+    private var starts = 0
     private var fullAt = 0L
 
     private val wake by lazy {
@@ -103,6 +106,7 @@ class RecordingService : LifecycleService() {
      */
     private suspend fun send(app: TrackerApp) {
         for (tick in ticks) {
+            val begun = withContext(Dispatchers.Main) { starts }
             val recording =
                 !storageFull &&
                     app.db
@@ -110,9 +114,10 @@ class RecordingService : LifecycleService() {
                         .recording()
                         .isNotEmpty()
             val listens = recording || app.calls.wantsFix()
-            // No ride records and every call has a fresh place: the satellites let go, the notice says it only sends.
+            // No ride records and every call has a fresh place: the satellites let go, the notice says it only
+            // sends -- unless a Start came while this pass read Room, whose listener stays.
             if (!listens &&
-                withContext(Dispatchers.Main) { stopListening() }
+                withContext(Dispatchers.Main) { starts == begun && stopListening() }
             ) {
                 Notices.show(this, R.string.sending_title)
             }
@@ -175,6 +180,7 @@ class RecordingService : LifecycleService() {
         startId: Int,
     ): Int {
         super.onStartCommand(intent, flags, startId)
+        starts++
         val fromScreen = intent?.action == ACTION_RECORD
         val forHelp = intent?.action == ACTION_HELP
         val permitted = locationPermitted(this)
