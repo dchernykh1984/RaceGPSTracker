@@ -46,6 +46,10 @@ class RecordingService : LifecycleService() {
     private var unwatch: () -> Unit = {}
     private var waker: Job? = null
     private var alarmAt = 0L
+
+    /** The storage was full: the rides' recording stopped until Start again; the calls go on. */
+    @Volatile
+    private var full = false
     private val wake by lazy {
         (getSystemService(POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tracker:send")
@@ -72,9 +76,13 @@ class RecordingService : LifecycleService() {
      */
     private suspend fun record(app: TrackerApp) {
         for (fix in fixes) {
-            for (ride in app.db.rides().recording()) {
+            for (ride in if (full) emptyList() else app.db.rides().recording()) {
                 when (app.recorder.take(ride.id, fix)) {
-                    Taken.StorageFull -> stopRecording(R.string.storage_full)
+                    Taken.StorageFull -> {
+                        // The recording stops with its notice; the service goes on for the calls (R2, R7).
+                        full = true
+                        Notices.post(this, R.string.storage_full)
+                    }
                     is Taken.Ended -> app.sender.now()
                     else -> Unit
                 }
@@ -93,10 +101,11 @@ class RecordingService : LifecycleService() {
     private suspend fun send(app: TrackerApp) {
         for (tick in ticks) {
             val recording =
-                app.db
-                    .rides()
-                    .recording()
-                    .isNotEmpty()
+                !full &&
+                    app.db
+                        .rides()
+                        .recording()
+                        .isNotEmpty()
             val listens = recording || app.calls.wantsFix()
             // No ride records and every call has a fresh place: the satellites let go, the notice says it only sends.
             if (!listens &&
@@ -106,13 +115,12 @@ class RecordingService : LifecycleService() {
             }
             // Fixes pass this loop each second; without them the alarm does, and the end is looked at here (R2).
             val fed = withContext(Dispatchers.Main) { listening != null }
-            if (!fed) {
-                Rides.endPast(app.db, app.settings.now()).forEach { app.files.end(it) }
-                wake.acquire(if (app.calls.unreceived()) CALL_HOLD_MS else BURST_MS)
-            }
+            if (!fed) wake.acquire(if (app.calls.unreceived()) CALL_HOLD_MS else BURST_MS)
             val next =
-                runCatching { listOfNotNull(app.sender.tick(), app.help.tick()).minOrNull() }
-                    .onFailure { if (it is CancellationException) throw it }
+                runCatching {
+                    if (!fed) Rides.endPast(app.db, app.settings.now()).forEach { app.files.end(it) }
+                    listOfNotNull(app.sender.tick(), app.help.tick()).minOrNull()
+                }.onFailure { if (it is CancellationException) throw it }
                     .getOrElse {
                         // A pass that failed -- the storage full -- never stops the recording (FR-007):
                         // again in a minute.
@@ -176,7 +184,10 @@ class RecordingService : LifecycleService() {
         TrackerApp.of(this).sender.now()
         ticks.trySend(Unit)
         if (records) {
-            if (fromScreen) TrackerApp.of(this).recorder.breakNext() // Start again: after a break
+            if (fromScreen) {
+                full = false // Start again: the storage may have room now
+                TrackerApp.of(this).recorder.breakNext() // after a break
+            }
             listen()
         } else if (!forHelp) {
             stopListening()
@@ -235,12 +246,6 @@ class RecordingService : LifecycleService() {
         (getSystemService(LOCATION_SERVICE) as LocationManager).removeUpdates(listener)
         listening = null
         return true
-    }
-
-    private fun stopRecording(text: Int) {
-        stopListening()
-        Notices.post(this, text)
-        stopSelf()
     }
 
     override fun onDestroy() {
