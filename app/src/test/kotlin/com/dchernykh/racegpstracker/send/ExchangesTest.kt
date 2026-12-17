@@ -89,6 +89,35 @@ class ExchangesTest {
         }
 
     @Test
+    fun aThinLinksBurstOpensWithTheNewestPositionAloneAndGoesOnOnlyToWhatWaits() =
+        runBlocking {
+            record(30)
+            exchanges.apply(rideId, exchanges.next(ride(), true, 0, false)!!, answer(), now = 1)
+            val idle = exchanges.next(ride(), good = false, now = 2, piecesPaused = false, opens = true)!!
+            assertEquals(
+                Outcome.Answered(more = false, eventLater = false),
+                exchanges.apply(rideId, idle, answer(), now = 3),
+            )
+            record(60, from = 30)
+            val opening = exchanges.next(ride(), good = false, now = 4, piecesPaused = false, opens = true)!!
+            assertNull(opening.pieceSeq) // the newest position alone, though a minute waits to be cut
+            assertTrue(opening.body.has("now"))
+            assertEquals(
+                Outcome.Answered(more = true, eventLater = false),
+                exchanges.apply(rideId, opening, answer(), now = 5),
+            )
+            val piece = exchanges.next(ride(), good = false, now = 6, piecesPaused = false)!!
+            assertEquals(60, piece.body.getJSONObject("piece").getInt("count"))
+            Rides.end(db, rideId, now = 7)
+            val ended = exchanges.next(ride(), good = false, now = 8, piecesPaused = false, opens = true)!!
+            // The cut piece unsent and the word finished unsaid: the burst goes on.
+            assertEquals(
+                Outcome.Answered(more = true, eventLater = false),
+                exchanges.apply(rideId, ended, answer(), now = 9),
+            )
+        }
+
+    @Test
     fun aPieceIsColumnsOfDifferencesFlagsToo() =
         runBlocking {
             record(3)

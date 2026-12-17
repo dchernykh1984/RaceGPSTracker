@@ -22,6 +22,8 @@ data class Request(
     val body: JSONObject,
     val pieceSeq: Int? = null,
     val finished: Int? = null,
+    /** A thin link's burst begun with the newest position alone (R4): its answer goes on to what waits. */
+    val opens: Boolean = false,
 ) {
     /** It carries the track -- a piece or the word `finished` --, which a 400 holds until an update (R4). */
     val track get() = pieceSeq != null || finished != null
@@ -56,13 +58,15 @@ class Exchanges(
     /**
      * The next request, or null while a 403 holds the ride: the key's every request is refused, so
      * nothing goes but the hourly try. A 400 holds the pieces alone: the newest position goes on
-     * while the ride records; an ended one has nothing new to say before its hourly try.
+     * while the ride records; an ended one has nothing new to say before its hourly try. A burst
+     * on a thin link [opens] with the newest position alone (R4).
      */
     suspend fun next(
         ride: Ride,
         good: Boolean,
         now: Long,
         piecesPaused: Boolean,
+        opens: Boolean = false,
     ): Request? {
         val retry = ride.blocked != null && now - (ride.blockedSince ?: 0) >= RETRY_MS
         val silent = ride.blocked == Blocked.ENTRY_REJECTED || ride.state == RideState.ENDED
@@ -70,7 +74,11 @@ class Exchanges(
         val body = JSONObject().put("v", 1)
         db.positions().newest(ride.id)?.let { body.put("now", now(it)) }
         val held = (ride.blocked != null && !retry) || piecesPaused
-        return if (held) Request(ride.key, body) else after(ride, body, good, now)
+        return when {
+            held -> Request(ride.key, body)
+            opens && body.has("now") -> Request(ride.key, body, opens = true)
+            else -> after(ride, body, good, now)
+        }
     }
 
     /** After the newest position: the word `finished`, else the lowest piece the site lacks, cut if none waits. */
@@ -180,12 +188,24 @@ class Exchanges(
         val whole = (answer.optBoolean("whole") || lost) && ride.finishedTold && covers(ride, held + refused + later)
         ride = ride.copy(whole = whole)
         db.rides().update(ride)
-        // The word finished the site did not take -- busy, it answers false -- waits the usual pace, never at once.
-        val more =
-            request.pieceSeq != null ||
-                (request.finished != null && ride.finishedTold) ||
-                db.positions().uncut(ride.id) >= Cutter.MINUTE
-        return Outcome.Answered(more = more && !eventLater, eventLater = eventLater)
+        return Outcome.Answered(more = more(ride, request, now) && !eventLater, eventLater = eventLater)
+    }
+
+    /**
+     * The next exchange at once (R4): after a piece; after the word `finished` the site took -- busy,
+     * it answers false, and the word waits the usual pace --; after a burst's opening while a piece
+     * waits or the word is still to say; and while a minute waits to be cut.
+     */
+    private suspend fun more(
+        ride: Ride,
+        request: Request,
+        now: Long,
+    ): Boolean {
+        val unsaid = ride.state == RideState.ENDED && !ride.finishedTold
+        return request.pieceSeq != null ||
+            (request.finished != null && ride.finishedTold) ||
+            (request.opens && (unsaid || waiting(ride.id, now) != null)) ||
+            db.positions().uncut(ride.id) >= Cutter.MINUTE
     }
 
     /** The piece sent: kept, refused for good, or later -- the whole event's, or its own days' (R4). */
@@ -230,16 +250,6 @@ class Exchanges(
         }
     }
 
-    /** Every number from the ride's `first_seq` to its `finished_pieces` named by the answer (R4). */
-    private fun covers(
-        ride: Ride,
-        named: Set<Int>,
-    ): Boolean {
-        val first = ride.firstSeq ?: return false
-        val last = ride.finishedPieces ?: return false
-        return (first..last).all { it in named }
-    }
-
     companion object {
         const val BAD_REQUEST = 400
         const val UNAUTHORIZED = 401
@@ -247,6 +257,16 @@ class Exchanges(
         const val OUTSIDE_DAYS_MS = 60 * 60 * 1000L
         const val RETRY_MS = 60 * 60 * 1000L
         private const val TAG = "Exchanges"
+
+        /** Every number from the ride's `first_seq` to its `finished_pieces` named by the answer (R4). */
+        private fun covers(
+            ride: Ride,
+            named: Set<Int>,
+        ): Boolean {
+            val first = ride.firstSeq ?: return false
+            val last = ride.finishedPieces ?: return false
+            return (first..last).all { it in named }
+        }
 
         /** The answer's moment, the refusal it lifts, and the event's end as the site has it now. */
         private fun refreshed(

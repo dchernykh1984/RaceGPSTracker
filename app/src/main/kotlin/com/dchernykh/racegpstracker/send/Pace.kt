@@ -5,7 +5,7 @@ package com.dchernykh.racegpstracker.send
  * once while pieces wait and the site answered, a growing pause after a failure (5 s doubling to 5
  * minutes) or after the site's `later` for the whole event (a minute doubling to 30, pieces alone);
  * after a 400 or 403 the usual pace, the request itself held to the hourly try ([Exchanges.next]);
- * on a constrained link a burst of five pieces, then a minute.
+ * on a constrained link a burst -- the newest position alone, then five pieces --, then a minute.
  */
 class Pace {
     /** The elapsed-realtime moment the next exchange is due. */
@@ -20,6 +20,9 @@ class Pace {
 
     /** Whether pieces wait out the site's `later` for the whole event; the newest position goes on. */
     fun piecesPaused(now: Long) = now < laterUntil
+
+    /** On a constrained link a burst begins with a request of the newest position alone (R4). */
+    fun opensBurst(constrained: Boolean) = constrained && burst == 0
 
     /** Not constrained, and its last three exchanges each answered within two seconds (R3). */
     fun good(constrained: Boolean) = !constrained && answeredIn.size == GOOD_ANSWERS && answeredIn.all { it <= GOOD_MS }
@@ -70,7 +73,8 @@ class Pace {
         }
         val more = outcome.more && !piecesPaused(now)
         return when {
-            more && constrained && ++burst >= BURST -> {
+            // The opening request and five pieces.
+            more && constrained && ++burst > BURST -> {
                 burst = 0
                 MINUTE_MS
             }
