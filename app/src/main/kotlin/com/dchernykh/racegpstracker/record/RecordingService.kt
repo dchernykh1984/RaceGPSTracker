@@ -55,8 +55,8 @@ class RecordingService : LifecycleService() {
     private var mayListen = false
     private var fullAt = 0L
 
-    /** What the service's own notice says now: shown again only when a pass changes it. */
-    @Volatile private var said = 0
+    /** What the service's own notice says now, on the main thread: shown again only when a pass changes it. */
+    private var said = 0
 
     private val wake by lazy {
         (getSystemService(POWER_SERVICE) as PowerManager)
@@ -126,9 +126,12 @@ class RecordingService : LifecycleService() {
             val calling = app.calls.unreceived()
             // The notice says what the service does now, posted again only when that changed.
             val title = passTitle(calling, recording, listens, fed)
-            if (title != said) {
-                said = title
-                Notices.show(this, title)
+            // On the main thread, as a start's own title: what was said last is what the notice shows.
+            withContext(Dispatchers.Main) {
+                if (title != said) {
+                    said = title
+                    Notices.show(this@RecordingService, title)
+                }
             }
             val then = Passes.then(next, SystemClock.elapsedRealtime(), fed, recording, listens)
             if (then != Passes.Then.AtOnce && !calling && wake.isHeld) wake.release()
