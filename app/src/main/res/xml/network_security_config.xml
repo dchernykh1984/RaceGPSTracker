@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The site's edge may renew with any of these authorities (R4): Google Trust Services, Let's Encrypt's
+     ISRG and SSL.com. Android 7.0 lacks ISRG Root X1, among others, so the app carries their roots beside
+     the system's. Taken from a trusted system store, their fingerprints pinned by NetworkSecurityTest;
+     looked at again at each release and whenever the site's edge changes. -->
+<network-security-config>
+    <base-config>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/isrg_root_x1" />
+            <certificates src="@raw/isrg_root_x2" />
+            <certificates src="@raw/gts_root_r1" />
+            <certificates src="@raw/gts_root_r2" />
+            <certificates src="@raw/gts_root_r3" />
+            <certificates src="@raw/gts_root_r4" />
+            <certificates src="@raw/ssl_com_root_rsa" />
+            <certificates src="@raw/ssl_com_root_ecc" />
+            <certificates src="@raw/ssl_com_tls_rsa_2022" />
+            <certificates src="@raw/ssl_com_tls_ecc_2022" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
