@@ -147,6 +147,8 @@ data class HelpCall(
     @ColumnInfo(name = "off_received") val offReceived: Boolean = false,
     val answered: Boolean = false,
     @ColumnInfo(name = "last_try_at") val lastTryAt: Long? = null,
+    /** The phone's boots at the last try, when Android says them: a try before a restart counts as none. */
+    @ColumnInfo(name = "last_try_boot") val lastTryBoot: Int? = null,
 )
 
 /** The app's own "Sign in" in progress, at most one (R6). */

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "752d125a6191823764d44f53e6442e14",
+    "identityHash": "f3a2c6e28e96925f766c96c9e2263fa8",
     "entities": [
       {
         "tableName": "rides",
@@ -340,7 +340,7 @@
       },
       {
         "tableName": "help_calls",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `ride_id` INTEGER NOT NULL, `t` INTEGER NOT NULL, `pressed_elapsed` INTEGER NOT NULL, `pressed_boot` INTEGER, `place_elapsed` INTEGER, `lat` INTEGER, `lon` INTEGER, `place_t` INTEGER, `called_off` INTEGER NOT NULL, `received` INTEGER NOT NULL, `off_received` INTEGER NOT NULL, `answered` INTEGER NOT NULL, `last_try_at` INTEGER, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `ride_id` INTEGER NOT NULL, `t` INTEGER NOT NULL, `pressed_elapsed` INTEGER NOT NULL, `pressed_boot` INTEGER, `place_elapsed` INTEGER, `lat` INTEGER, `lon` INTEGER, `place_t` INTEGER, `called_off` INTEGER NOT NULL, `received` INTEGER NOT NULL, `off_received` INTEGER NOT NULL, `answered` INTEGER NOT NULL, `last_try_at` INTEGER, `last_try_boot` INTEGER, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -419,6 +419,11 @@
             "fieldPath": "lastTryAt",
             "columnName": "last_try_at",
             "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastTryBoot",
+            "columnName": "last_try_boot",
+            "affinity": "INTEGER"
           }
         ],
         "primaryKey": {
@@ -467,7 +472,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '752d125a6191823764d44f53e6442e14')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'f3a2c6e28e96925f766c96c9e2263fa8')"
     ]
   }
 }

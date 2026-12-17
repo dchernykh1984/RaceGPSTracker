@@ -36,7 +36,7 @@ class HelpCalls(
     val elapsed: () -> Long,
     val clock: () -> Long,
     /** The phone's boots so far, null where Android does not say them. */
-    private val boot: () -> Int? = { null },
+    val boot: () -> Int? = { null },
     /** A call written to Room: the storage full throws, as the phone's own does. */
     private val put: suspend (HelpCall) -> Unit = { db.help().put(it) },
 ) {
