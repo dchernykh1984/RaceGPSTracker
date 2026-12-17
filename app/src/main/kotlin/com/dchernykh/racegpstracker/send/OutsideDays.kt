@@ -20,7 +20,7 @@ class OutsideDays(
     params: WorkerParameters,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        if (TrackerApp.of(applicationContext).sender.outsideDays()) SendAfterRide.enqueue(applicationContext)
+        if (TrackerApp.of(applicationContext).sender.outsideDays()) SendAfterRide.now(applicationContext)
         return Result.success()
     }
 
