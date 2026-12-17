@@ -36,6 +36,21 @@ object SystemSettings {
             if (sdk <= Build.VERSION_CODES.P) add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
         }
 
+    /**
+     * The settings a permission's answer leaves the rider to (R1): one refused for good -- asked for
+     * before, and the system marks no rationale -- opens them; a first request the rider dismissed,
+     * which Android 11 and later answer with no rationale too, does not. Null when nothing is.
+     */
+    fun refusedForGood(
+        result: Map<String, Boolean>,
+        located: Boolean,
+        rationale: (String) -> Boolean,
+        asked: (String) -> Boolean,
+    ): Warning? {
+        fun forGood(permission: String) = result[permission] == false && !rationale(permission) && asked(permission)
+        return if (!located && forGood(Manifest.permission.ACCESS_FINE_LOCATION)) Warning.LOCATION else null
+    }
+
     fun warnings(context: Context): List<Warning> =
         buildList {
             // Approximate alone is not enough: the track needs the satellites' own position (R1).

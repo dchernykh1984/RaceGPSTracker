@@ -72,4 +72,5 @@ right or wrong.
 ## Settings
 
 The site's address (built in; a test site's in the debug build), the installation id (private preferences, out
-of backups and transfers), the agreements given (by event). The keys are the rides'.
+of backups and transfers), the agreements given (by event), the permissions asked for before (a refusal after one,
+the system marking no rationale, is for good: R1). The keys are the rides'.
