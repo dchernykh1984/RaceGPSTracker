@@ -36,12 +36,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.RaceGPSTracker">
 
-        <!-- A turn or a resized window keeps the activity: what the screen is in the middle of (a
-             Start waiting for its permissions, a dialog, a link's agreement) lives in it, and
-             Compose draws the new size itself. -->
+        <!-- A turn, a resized window, night mode, the font's size or the language keeps the
+             activity: what the screen is in the middle of (a Start waiting for its permissions, a
+             dialog, a link's agreement) lives in it, and Compose draws the change itself. -->
         <activity
             android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|fontScale|locale|layoutDirection|uiMode|keyboard|keyboardHidden|navigation"
             android:exported="true"
             android:launchMode="singleTop">
             <intent-filter>

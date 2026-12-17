@@ -23,4 +23,24 @@ class MainActivityTurnTest {
         assertSame(before, controller.get())
         controller.pause().stop().destroy()
     }
+
+    @Test
+    fun nightModeTheFontsSizeOrTheLanguageKeepTheActivityToo() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val before = controller.get()
+        val now = before.resources.configuration
+        val changes =
+            listOf(
+                Configuration(
+                    now,
+                ).apply { uiMode = Configuration.UI_MODE_NIGHT_YES or Configuration.UI_MODE_TYPE_NORMAL },
+                Configuration(now).apply { fontScale = 1.3f },
+                Configuration(now).apply { setLocale(java.util.Locale.forLanguageTag("kk")) },
+            )
+        for (change in changes) {
+            controller.configurationChange(change)
+            assertSame(before, controller.get())
+        }
+        controller.pause().stop().destroy()
+    }
 }
