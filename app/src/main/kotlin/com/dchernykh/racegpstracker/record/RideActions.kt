@@ -36,7 +36,7 @@ object RideActions {
         val ride = Rides.start(app.db, rideId, app.settings.now()) ?: return
         RecordingService.record(context)
         Watchdog.keep(context)
-        SendAfterRide.enqueue(context)
+        SendAfterRide.now(context)
         // Without a link the first exchange's answer tells the same (R4).
         withContext(Dispatchers.IO) {
             app.exchanges.state(ride.id, app.client.state(ride.key), app.settings.now())
@@ -55,7 +55,7 @@ object RideActions {
         val now = app.settings.now()
         val ride = HelpCalls.keyRide(app.db.rides().all(), day(now), now) ?: return null
         val pressed = app.calls.press(ride, now, SystemClock.elapsedRealtime(), place(context, app))
-        if (pressed.second) HelpWork.enqueue(context, pressed.first.id)
+        if (pressed.second) HelpWork.now(context, pressed.first.id)
         RecordingService.help(context)
         RecordingService.tick()
         return pressed
@@ -67,7 +67,7 @@ object RideActions {
         id: String,
     ) {
         TrackerApp.of(context).calls.callOff(id)
-        HelpWork.enqueue(context, id)
+        HelpWork.now(context, id)
         RecordingService.help(context)
         RecordingService.tick()
     }
@@ -106,7 +106,7 @@ object RideActions {
         app.files.end(ride)
         app.sender.now()
         RecordingService.tick()
-        SendAfterRide.enqueue(context)
+        SendAfterRide.now(context)
         OutsideDays.keep(context)
     }
 }

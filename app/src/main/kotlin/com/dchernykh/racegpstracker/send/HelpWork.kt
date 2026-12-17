@@ -49,11 +49,18 @@ class HelpWork(
     companion object {
         private const val ID = "id"
 
+        /** From outside the call's chain -- the press, its calling off, the phone's start --: at once, expedited. */
+        fun now(
+            context: Context,
+            id: String,
+        ) = enqueue(context, id, 0, ExistingWorkPolicy.REPLACE)
+
         /** The first run expedited -- a spent quota delays it, never drops it --, a later one plain with its delay. */
         fun enqueue(
             context: Context,
             id: String,
             delayMs: Long = 0,
+            policy: ExistingWorkPolicy = ExistingWorkPolicy.APPEND_OR_REPLACE,
         ) {
             val builder =
                 OneTimeWorkRequestBuilder<HelpWork>()
@@ -71,7 +78,7 @@ class HelpWork(
             }
             WorkManager
                 .getInstance(context)
-                .enqueueUniqueWork("help-$id", ExistingWorkPolicy.APPEND_OR_REPLACE, builder.build())
+                .enqueueUniqueWork("help-$id", policy, builder.build())
         }
     }
 }

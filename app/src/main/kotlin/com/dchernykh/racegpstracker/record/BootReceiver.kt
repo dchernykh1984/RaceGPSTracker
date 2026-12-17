@@ -29,7 +29,7 @@ class BootReceiver : BroadcastReceiver() {
                 val rides = app.db.rides()
                 if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
                     rides.retryAfterUpdate()
-                    SendAfterRide.enqueue(context)
+                    SendAfterRide.now(context)
                 }
                 Rides.endKeyGone(app.db, app.settings.now()).forEach { app.files.end(it) }
                 if (rides.recording().isNotEmpty()) RecordingService.resume(context)
@@ -38,7 +38,7 @@ class BootReceiver : BroadcastReceiver() {
                     .of(context)
                     .calls
                     .open()
-                    .forEach { (call, _) -> HelpWork.enqueue(context, call.id) }
+                    .forEach { (call, _) -> HelpWork.now(context, call.id) }
             } finally {
                 pending.finish()
             }

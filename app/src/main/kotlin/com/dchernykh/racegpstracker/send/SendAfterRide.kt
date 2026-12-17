@@ -46,12 +46,17 @@ class SendAfterRide(
     }
 
     companion object {
-        private const val NAME = "send-after-ride"
+        const val NAME = "send-after-ride"
         const val MOST_MS = 5 * 60_000L
 
+        /** From outside the chain -- Start, End, an update, the daily look --: at once, in place of a link waiting. */
+        fun now(context: Context) = enqueue(context, 0, ExistingWorkPolicy.REPLACE)
+
+        /** The chain's own next link, after the run in progress. */
         fun enqueue(
             context: Context,
             delayMs: Long = 0,
+            policy: ExistingWorkPolicy = ExistingWorkPolicy.APPEND_OR_REPLACE,
         ) {
             val request =
                 OneTimeWorkRequestBuilder<SendAfterRide>()
@@ -62,7 +67,7 @@ class SendAfterRide(
                             .setRequiredNetworkRequest(Networks.request(), NetworkType.CONNECTED)
                             .build(),
                     ).build()
-            WorkManager.getInstance(context).enqueueUniqueWork(NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+            WorkManager.getInstance(context).enqueueUniqueWork(NAME, policy, request)
         }
     }
 }
