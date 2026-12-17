@@ -2,6 +2,7 @@ package com.dchernykh.racegpstracker
 
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -55,7 +56,10 @@ class AgreeThenStartTest {
                     ),
                 )
             }
-        rule.onNodeWithText(rule.activity.getString(R.string.start)).performClick()
+        val start = rule.activity.getString(R.string.start)
+        // The ride comes to the screen through Room's flow, after the first frame: tapped once it is shown.
+        rule.waitUntil(10_000) { rule.onAllNodesWithText(start).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText(start).performClick()
         rule.onNodeWithText(rule.activity.getString(R.string.agree)).performClick()
         rule.waitUntil(10_000) {
             runBlocking {
