@@ -37,7 +37,12 @@ object SystemSettings {
 
     fun warnings(context: Context): List<Warning> =
         buildList {
-            if (!RecordingService.locationPermitted(context)) add(Warning.LOCATION)
+            // Approximate alone is not enough: the track needs the satellites' own position (R1).
+            when {
+                RecordingService.locationPermitted(context) -> Unit
+                granted(context, Manifest.permission.ACCESS_COARSE_LOCATION) -> add(Warning.PRECISE)
+                else -> add(Warning.LOCATION)
+            }
             if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
                 !granted(context, Manifest.permission.WRITE_EXTERNAL_STORAGE)
             ) {

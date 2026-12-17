@@ -1,5 +1,6 @@
 package com.dchernykh.racegpstracker
 
+import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -39,13 +40,13 @@ class MainActivity : ComponentActivity() {
     private val permissions =
         registerForActivityResult(RequestMultiplePermissions()) {
             refresh()
-            val id = starting ?: return@registerForActivityResult
+            val id = starting
             starting = null
-            if (RecordingService.locationPermitted(
-                    this,
-                )
-            ) {
-                lifecycleScope.launch { RideActions.start(this@MainActivity, id) }
+            if (RecordingService.locationPermitted(this)) {
+                if (id != null) lifecycleScope.launch { RideActions.start(this@MainActivity, id) }
+            } else if (!shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)) {
+                // Denied for good: the system asks no more, its own settings alone give it (R1).
+                SystemSettings.open(this, Warning.LOCATION)
             }
         }
 
@@ -188,7 +189,7 @@ class MainActivity : ComponentActivity() {
             override fun share(ride: Ride) = SystemSettings.share(this@MainActivity, ride)
 
             override fun fix(warning: Warning) {
-                if (warning == Warning.LOCATION || warning == Warning.STORAGE) {
+                if (warning.action == R.string.allow) {
                     permissions.launch(SystemSettings.needed().toTypedArray())
                 } else {
                     SystemSettings.open(this@MainActivity, warning)

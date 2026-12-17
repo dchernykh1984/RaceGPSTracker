@@ -73,6 +73,7 @@ enum class Warning(
     @StringRes val action: Int = R.string.open_settings,
 ) {
     LOCATION(R.string.warn_location, R.string.allow),
+    PRECISE(R.string.warn_precise, R.string.allow),
     STORAGE(R.string.warn_storage, R.string.allow),
     NOTIFICATIONS(R.string.warn_notifications),
     BATTERY(R.string.warn_battery),

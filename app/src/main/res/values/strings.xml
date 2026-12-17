@@ -58,4 +58,5 @@
     <string name="power_bank">A ride of days needs a power bank</string>
     <string name="allow">Allow</string>
     <string name="warn_storage">The ride\'s file needs the storage permission</string>
+    <string name="warn_precise">Allow the precise location: the track needs the satellites\' position</string>
 </resources>
