@@ -135,6 +135,8 @@ data class HelpCall(
     val t: Long,
     /** The press's moment by elapsed realtime: an older fix is compared on this clock (R7). */
     @ColumnInfo(name = "pressed_elapsed") val pressedElapsed: Long = 0,
+    /** The phone's boots at the press, when Android says them: a restart since tells the two clocks apart (R7). */
+    @ColumnInfo(name = "pressed_boot") val pressedBoot: Int? = null,
     /** The kept place's fix moment by elapsed realtime, null for a place from Room (R7). */
     @ColumnInfo(name = "place_elapsed") val placeElapsed: Long? = null,
     val lat: Int? = null,

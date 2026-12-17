@@ -40,7 +40,19 @@ class TrackerApp : Application() {
         Sender(db, exchanges, client, PhoneLink(networks), SystemClock::elapsedRealtime) { settings.now() }
     }
     val signIns: SignIns by lazy { SignIns(db, settings, client, BuildConfig.SITE_URL) }
-    val calls: HelpCalls by lazy { HelpCalls(db, SystemClock::elapsedRealtime, clock = { settings.now() }) }
+    val calls: HelpCalls by lazy {
+        HelpCalls(db, SystemClock::elapsedRealtime, clock = { settings.now() }, boot = ::boots)
+    }
+
+    /** The phone's boots so far, Android 7 and later. */
+    private fun boots(): Int? =
+        runCatching {
+            android.provider.Settings.Global.getInt(
+                contentResolver,
+                android.provider.Settings.Global.BOOT_COUNT,
+            )
+        }.getOrNull()
+
     val help: HelpSender by lazy {
         HelpSender(db, calls, exchanges, client, PhoneLink(networks))
     }
