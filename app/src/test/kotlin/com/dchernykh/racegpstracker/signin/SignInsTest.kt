@@ -8,6 +8,8 @@ import com.dchernykh.racegpstracker.data.Settings
 import com.dchernykh.racegpstracker.data.TrackerDatabase
 import com.dchernykh.racegpstracker.data.ride
 import com.dchernykh.racegpstracker.net.TrackerClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -22,6 +24,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
 
 @RunWith(RobolectricTestRunner::class)
@@ -124,6 +127,17 @@ class SignInsTest {
             assertNull(ride.blocked)
             assertEquals(1_797_379_200_000, ride.endsAt)
             assertFalse(ride.endsKnown) // an end counts only once given since a Start (R2)
+        }
+
+    @Test
+    fun aScreenTurnedWhileTheSiteAnswersKeepsTheKey() =
+        runBlocking {
+            server.enqueue(key().newBuilder().headersDelay(300, TimeUnit.MILLISECONDS).build())
+            val asking = launch(Dispatchers.IO) { signIns.open(link("code=c1")) }
+            server.takeRequest() // the code is on the site, spent
+            asking.cancel() // the activity's scope ends with the turned screen
+            asking.join()
+            assertEquals("key-1", db.rides().byEntry(1234, 5678)?.key)
         }
 
     @Test
