@@ -117,7 +117,7 @@ fun TrackerScreen(
         shown.rides.forEach { RideCard(it, shown.counts[it.id], shown.now, language, actions) }
         if (shown.rides.isEmpty()) Text(stringResource(R.string.no_rides))
         OutlinedButton(onClick = actions::signIn) { Text(stringResource(R.string.sign_in)) }
-        HelpPart(shown.calls, shown.rides, actions)
+        HelpPart(shown.calls, shown.rides, shown.now, actions)
         Text(stringResource(R.string.version, version), style = MaterialTheme.typography.bodySmall)
     }
     shown.agreeing?.let { Agreement(it, actions) }
@@ -177,6 +177,7 @@ private fun RideCard(
 private fun HelpPart(
     calls: List<HelpCall>,
     rides: List<Ride>,
+    now: Long,
     actions: Actions,
 ) {
     var confirming by remember { mutableStateOf(false) }
@@ -206,7 +207,7 @@ private fun HelpPart(
         }
     }
     Text(stringResource(R.string.help_not_replace, Words.EMERGENCY))
-    calls.forEach { call -> CallRow(call, rides.firstOrNull { it.id == call.rideId }, actions) }
+    calls.forEach { call -> CallRow(call, rides.firstOrNull { it.id == call.rideId }, now, actions) }
     if (confirming) {
         AlertDialog(
             onDismissRequest = { confirming = false },
@@ -227,6 +228,7 @@ private fun HelpPart(
 private fun CallRow(
     call: HelpCall,
     ride: Ride?,
+    now: Long,
     actions: Actions,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -234,7 +236,7 @@ private fun CallRow(
         if (ride?.blocked == Blocked.ENTRY_REJECTED || ride?.blocked == Blocked.KEY_GONE) {
             Text(stringResource(R.string.help_rejected, Words.EMERGENCY), color = MaterialTheme.colorScheme.error)
         }
-        if (!call.calledOff && !call.answered) {
+        if (Words.canCallOff(call, ride, now)) {
             OutlinedButton(onClick = { actions.callOff(call.id) }) { Text(stringResource(R.string.call_off)) }
         }
     }
