@@ -41,6 +41,8 @@ class DownloadsStore(
             checkNotNull(resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)) {
                 "Downloads refused the ride's file"
             }
+        // Android 10 makes the file only at its first write: made now, so the check that it still exists finds it.
+        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) checkNotNull(resolver.openFileDescriptor(uri, "w")).close()
         return uri.toString()
     }
 
