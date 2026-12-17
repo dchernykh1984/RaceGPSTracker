@@ -139,6 +139,25 @@ class HelpSenderTest {
         }
 
     @Test
+    fun theSitesAnswerToACallAfterA403LiftsTheRidesBlock() =
+        runBlocking {
+            press()
+            reply = Reply(403, "{}")
+            help.tick()
+            elapsed += HelpSender.FIVE_MINUTES_MS
+            reply = site(received = false)
+            assertEquals(elapsed + HelpCalls.MINUTE_MS, help.tick()) // every minute again until received
+            assertNull(
+                db
+                    .rides()
+                    .all()
+                    .single()
+                    .blocked,
+            )
+            assertTrue(calls.unreceived())
+        }
+
+    @Test
     fun aKeyGoneEndsTheCall() =
         runBlocking {
             press()
