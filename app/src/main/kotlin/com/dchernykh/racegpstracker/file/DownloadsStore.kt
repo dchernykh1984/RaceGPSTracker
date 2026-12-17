@@ -6,22 +6,26 @@ import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import com.dchernykh.racegpstracker.TrackerApp
 import java.io.File
 import java.io.FileInputStream
-import java.io.FileOutputStream
+import java.io.IOException
 
 /**
  * The ride's file in the shared Downloads through MediaStore (Android 10 and later, R5): inserted
- * without `IS_PENDING`, so a cable sees it while the ride goes on, and appended in place.
+ * without `IS_PENDING`, so a cable sees it while the ride goes on, and appended in place -- kept open
+ * between its listings, since MediaProvider scans a file each time a descriptor that wrote it closes.
+ * Its callers hold one lock ([RideFiles]).
  */
 @RequiresApi(Build.VERSION_CODES.Q)
 class DownloadsStore(
     private val context: Context,
 ) : TrackStore {
     private val resolver get() = context.contentResolver
+    private val writing = mutableMapOf<String, ParcelFileDescriptor.AutoCloseOutputStream>()
 
     override fun create(name: String): String {
         val values =
@@ -42,16 +46,26 @@ class DownloadsStore(
         bytes: ByteArray,
         sync: Boolean,
     ) {
+        val out = writing[handle] ?: opened(handle).also { writing[handle] = it }
+        try {
+            out.write(bytes)
+            if (sync) out.fd.sync()
+        } catch (failed: IOException) {
+            close(handle) // opened anew with the next line
+            throw failed
+        }
+    }
+
+    private fun opened(handle: String): ParcelFileDescriptor.AutoCloseOutputStream {
         val uri = Uri.parse(handle)
         // Android 10 keeps the row of a file deleted from the folder, and "wa" makes the file again, empty:
         // refused as the folder's is, so the next line opens a new file with its header (R5).
         if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) checkNotNull(resolver.openFileDescriptor(uri, "r")).close()
-        checkNotNull(resolver.openFileDescriptor(uri, "wa")).use { descriptor ->
-            FileOutputStream(descriptor.fileDescriptor).use { out ->
-                out.write(bytes)
-                if (sync) out.fd.sync()
-            }
-        }
+        return ParcelFileDescriptor.AutoCloseOutputStream(checkNotNull(resolver.openFileDescriptor(uri, "wa")))
+    }
+
+    private fun close(handle: String) {
+        writing.remove(handle)?.let { runCatching { it.close() } }
     }
 
     override fun endsWithLineBreak(handle: String): Boolean =
@@ -66,6 +80,8 @@ class DownloadsStore(
         }
 
     override fun scan(handle: String) {
+        // Closed, MediaProvider lists the file as it is now (Android 11 and later); the scanner is asked too, for 10.
+        close(handle)
         val name =
             resolver
                 .query(Uri.parse(handle), arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)
