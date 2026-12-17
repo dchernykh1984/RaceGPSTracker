@@ -206,15 +206,16 @@ class RecordingService : LifecycleService() {
         starts++
         val fromScreen = intent?.action == ACTION_RECORD
         val forHelp = intent?.action == ACTION_HELP
+        if (listening != null && !fromScreen && !forHelp) {
+            // A start not the screen's while the satellites are had -- the phone's start delivered after the
+            // rider opened the app --: the service goes on as it is, its location type kept (R2).
+            TrackerApp.of(this).sender.now()
+            ticks.trySend(Unit)
+            return START_STICKY
+        }
         val permitted = locationPermitted(this)
-        val records = permitted && (fromScreen || forHelp || Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q)
-        val title =
-            when {
-                forHelp -> R.string.help_title
-                records -> R.string.recording_title
-                else -> R.string.sending_title
-            }
-        if (!foreground(records, title)) return START_NOT_STICKY
+        val records = records(permitted, fromScreen || forHelp)
+        if (!foreground(records, title(forHelp, records))) return START_NOT_STICKY
         mayListen = records
         TrackerApp.of(this).sender.now()
         ticks.trySend(Unit)
@@ -358,6 +359,27 @@ class RecordingService : LifecycleService() {
             service.wake.acquire(BURST_MS)
             service.ticks.trySend(Unit)
         }
+
+        /**
+         * Whether a start records (R2): by the location's permission, and a start of the screen's or a call's;
+         * a sticky restart or the phone's start only on Android 7-10, where such a service gets positions.
+         */
+        fun records(
+            permitted: Boolean,
+            screens: Boolean,
+            sdk: Int = Build.VERSION.SDK_INT,
+        ): Boolean = permitted && (screens || sdk <= Build.VERSION_CODES.Q)
+
+        /** What the service's own notice says it does. */
+        fun title(
+            forHelp: Boolean,
+            records: Boolean,
+        ): Int =
+            when {
+                forHelp -> R.string.help_title
+                records -> R.string.recording_title
+                else -> R.string.sending_title
+            }
 
         /** From the screen: records, with the location type (R2). */
         fun record(context: Context) {
