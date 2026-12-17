@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.1](https://github.com/dchernykh1984/RaceGPSTracker/compare/race-gps-tracker-v1.0.0...race-gps-tracker-v1.0.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **build:** the Room schema ends with a line break, as pre-commit asks -- its regeneration for the new columns dropped it and the pipeline went red ([177d63a](https://github.com/dchernykh1984/RaceGPSTracker/commit/177d63a2845f58daf1fb93c0262487d0b9d58adb))
+* **file:** on Android 10 a new ride file is made on the disk at once -- Android 10 makes it only at the first write, the check that it still exists found none, and no ride file was ever written there ([ee05770](https://github.com/dchernykh1984/RaceGPSTracker/commit/ee05770d6b92da4a9cfc2cadc49d7ab0425862d1))
+* **ui:** the site's button is named in its new words, Record with the tracker -- a race may be run, skied or walked, not only ridden ([3672eca](https://github.com/dchernykh1984/RaceGPSTracker/commit/3672eca3ceb2015a256cc4ecb899a2aacd6a2c10))
+
 ## 1.0.0 (2026-12-17)
 
 
