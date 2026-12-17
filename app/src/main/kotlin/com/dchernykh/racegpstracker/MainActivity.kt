@@ -138,8 +138,18 @@ class MainActivity : ComponentActivity() {
                     note(R.string.signed_in)
                     startAgreed = false
                     if (opened.agree) shown.value = shown.value.copy(agreeing = app.db.rides().get(opened.rideId))
-                    // The first key taken: the setting that would stop the app in the background (R2).
-                    if (Warning.BATTERY in SystemSettings.warnings(this@MainActivity)) actions.fix(Warning.BATTERY)
+                    // The phone's first key: the setting that would stop the app in the background (R2);
+                    // later the warning on the screen says it.
+                    val first =
+                        app.db
+                            .rides()
+                            .all()
+                            .size == 1
+                    if (first &&
+                        Warning.BATTERY in SystemSettings.warnings(this@MainActivity)
+                    ) {
+                        actions.fix(Warning.BATTERY)
+                    }
                 }
                 Opened.Refused -> note(R.string.link_refused)
                 Opened.NoAnswer -> note(R.string.link_no_answer)
