@@ -283,6 +283,19 @@ class ExchangesTest {
         }
 
     @Test
+    fun aPieceTheSiteNoLongerNamesIsSentAgain() =
+        runBlocking {
+            record(60)
+            exchanges.apply(rideId, exchanges.next(ride(), true, 0, false)!!, answer(), now = 1)
+            val piece = exchanges.next(ride(), false, 2, false)!!
+            exchanges.apply(rideId, piece, answer(held = "[[1, 1]]", piece = """{"result": "kept"}"""), now = 3)
+            assertEquals(PieceState.HELD, db.pieces().get(rideId, 1)!!.state)
+            exchanges.apply(rideId, Request(ride().key, JSONObject()), answer(held = "[]"), now = 4) // a restored site
+            assertEquals(PieceState.WAITING, db.pieces().get(rideId, 1)!!.state)
+            assertEquals(1, exchanges.next(ride(), false, 5, false)!!.pieceSeq)
+        }
+
+    @Test
     fun aRequestWithAReplacedKeyIsSentAgainWithTheNew() =
         runBlocking {
             val old = exchanges.next(ride(), true, 0, false)!!
