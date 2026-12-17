@@ -25,6 +25,7 @@ import com.dchernykh.racegpstracker.TrackerApp
 import com.dchernykh.racegpstracker.data.Rides
 import com.dchernykh.racegpstracker.send.SendAlarm
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -227,7 +228,8 @@ class RecordingService : LifecycleService() {
             listen()
         } else if (!forHelp) {
             stopListening()
-            Notices.post(this, if (permitted) R.string.recording_stopped else R.string.permission_gone)
+            val text = if (permitted) R.string.recording_stopped else R.string.permission_gone
+            CoroutineScope(Dispatchers.IO).launch { Notices.stopped(this@RecordingService, text) }
         }
         return START_STICKY
     }
@@ -257,7 +259,8 @@ class RecordingService : LifecycleService() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                 refused is ForegroundServiceStartNotAllowedException
             ) {
-                Notices.post(this, R.string.recording_stopped)
+                val context = applicationContext
+                CoroutineScope(Dispatchers.IO).launch { Notices.stopped(context, R.string.recording_stopped) }
                 stopSelf()
                 false
             } else {
