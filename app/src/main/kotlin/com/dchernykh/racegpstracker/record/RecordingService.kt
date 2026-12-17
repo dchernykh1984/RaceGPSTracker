@@ -125,7 +125,7 @@ class RecordingService : LifecycleService() {
                 ) { Log.w(TAG, "a pass of a sender failed", it) }
             val calling = app.calls.unreceived()
             // The notice says what the service does now, posted again only when that changed.
-            val title = passTitle(calling, recording, listens)
+            val title = passTitle(calling, recording, listens, fed)
             if (title != said) {
                 said = title
                 Notices.show(this, title)
@@ -387,12 +387,15 @@ class RecordingService : LifecycleService() {
         /**
          * What the notice says after a pass (R7): a call the site has not yet received -- or one whose
          * fresh place alone is listened for -- before the ride, then the ride, then what waits to be sent.
+         * The ride and the place only while the satellites are had ([fed]): a ride Room says records that
+         * no listener records -- restarted on Android 11 and later, the permission gone -- is not recording.
          */
         fun passTitle(
             calling: Boolean,
             recording: Boolean,
             listens: Boolean,
-        ): Int = title(calling || (listens && !recording), recording)
+            fed: Boolean,
+        ): Int = title(calling || (listens && fed && !recording), recording && fed)
 
         /** What the service's own notice says it does. */
         fun title(

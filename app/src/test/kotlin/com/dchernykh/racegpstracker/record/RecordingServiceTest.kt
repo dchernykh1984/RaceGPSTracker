@@ -81,20 +81,36 @@ class RecordingServiceTest {
     @Test
     fun theNoticeSaysACallUntilTheSiteHasItThenTheRideAgain() {
         // Start during a call the site has not yet received: the call first.
-        assertEquals(R.string.help_title, RecordingService.passTitle(calling = true, recording = true, listens = true))
+        assertEquals(
+            R.string.help_title,
+            RecordingService.passTitle(calling = true, recording = true, listens = true, fed = true),
+        )
         // The call received: the ride's notice again, not the call's for the rest of the ride.
         assertEquals(
             R.string.recording_title,
-            RecordingService.passTitle(calling = false, recording = true, listens = true),
+            RecordingService.passTitle(calling = false, recording = true, listens = true, fed = true),
         )
         // Listening only for a call's fresh place.
         assertEquals(
             R.string.help_title,
-            RecordingService.passTitle(calling = false, recording = false, listens = true),
+            RecordingService.passTitle(calling = false, recording = false, listens = true, fed = true),
         )
         assertEquals(
             R.string.sending_title,
-            RecordingService.passTitle(calling = false, recording = false, listens = false),
+            RecordingService.passTitle(calling = false, recording = false, listens = false, fed = false),
+        )
+    }
+
+    @Test
+    fun aRideRoomSaysRecordsThatNoListenerRecordsIsNotCalledRecording() {
+        // Restarted on Android 11 and later: Room says the ride records, the satellites are not had.
+        assertEquals(
+            R.string.sending_title,
+            RecordingService.passTitle(calling = false, recording = true, listens = true, fed = false),
+        )
+        assertEquals(
+            R.string.help_title,
+            RecordingService.passTitle(calling = true, recording = true, listens = true, fed = false),
         )
     }
 }
