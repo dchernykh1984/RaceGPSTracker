@@ -38,7 +38,8 @@ class RecorderTest {
             db = TrackerDatabase.open(context, name = null)
             settings = Settings(context)
             val files = RideFiles(FolderStore(folder.root), db) { settings.source }
-            recorder = Recorder(db, files, settings, battery = { 71 }, clock = { clock })
+            // Each fix taken the moment it comes: elapsed realtime no later than the fix's own.
+            recorder = Recorder(db, files, settings, battery = { 71 }, clock = { clock }, elapsed = { 0L })
             rideId = db.rides().insert(ride())
         }
 
@@ -151,5 +152,15 @@ class RecorderTest {
             assertEquals(listOf(rideId), ended.map { it.id })
             assertEquals(RideState.ENDED, db.rides().get(rideId)!!.state)
             assertEquals(RideState.RECORDING, db.rides().get(untold)!!.state)
+        }
+
+    @Test
+    fun theClocksDifferenceIsTheFixsOwnMomentsNotWhenItIsTaken() =
+        runBlocking {
+            val files = RideFiles(FolderStore(folder.root), db) { settings.source }
+            val late = Recorder(db, files, settings, battery = { 71 }, clock = { clock }, elapsed = { 5_000L + 5_000 })
+            record()
+            late.take(rideId, fix(5)) // came at 5 s of elapsed realtime, taken five seconds later
+            assertEquals(fix(5).time - (clock - 5_000), settings.clockOffset)
         }
 }
