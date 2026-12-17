@@ -206,7 +206,8 @@ class Exchanges(
                     in held -> PieceState.HELD
                     in refused -> PieceState.REFUSED
                     in later -> PieceState.LATER
-                    else -> null
+                    // Held once, named no more -- the site lost it --: sent again, as the contract's rule is (R4).
+                    else -> PieceState.WAITING.takeIf { piece.state == PieceState.HELD }
                 }
             if (state != null && state != piece.state) db.pieces().mark(rideId, piece.seq, state)
         }
