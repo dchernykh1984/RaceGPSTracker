@@ -135,6 +135,13 @@ interface PieceDao {
         now: Long,
     ): Piece?
 
+    /** The pieces the site keeps waiting while their positions are outside the event's days (R4). */
+    @Query(
+        "SELECT COUNT(*) FROM pieces WHERE ride_id = :rideId AND state = '${PieceState.LATER}' " +
+            "AND code = '${PieceCode.OUTSIDE_DAYS}'",
+    )
+    suspend fun outsideDays(rideId: Long): Int
+
     /** Each piece's number and state, without its body. */
     @Query("SELECT seq, state FROM pieces WHERE ride_id = :rideId")
     suspend fun marks(rideId: Long): List<Mark>

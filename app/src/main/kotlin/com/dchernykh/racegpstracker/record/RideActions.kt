@@ -9,6 +9,7 @@ import com.dchernykh.racegpstracker.data.HelpCall
 import com.dchernykh.racegpstracker.data.Rides
 import com.dchernykh.racegpstracker.send.HelpCalls
 import com.dchernykh.racegpstracker.send.HelpWork
+import com.dchernykh.racegpstracker.send.OutsideDays
 import com.dchernykh.racegpstracker.send.Place
 import com.dchernykh.racegpstracker.send.SendAfterRide
 import kotlinx.coroutines.Dispatchers
@@ -106,5 +107,6 @@ object RideActions {
         app.sender.now()
         RecordingService.tick()
         SendAfterRide.enqueue(context)
+        OutsideDays.keep(context)
     }
 }

@@ -3,6 +3,7 @@ package com.dchernykh.racegpstracker.send
 import androidx.room.withTransaction
 import com.dchernykh.racegpstracker.data.Blocked
 import com.dchernykh.racegpstracker.data.Piece
+import com.dchernykh.racegpstracker.data.PieceCode
 import com.dchernykh.racegpstracker.data.PieceState
 import com.dchernykh.racegpstracker.data.Position
 import com.dchernykh.racegpstracker.data.Ride
@@ -129,10 +130,15 @@ class Exchanges(
         reply: Reply,
         now: Long,
     ) {
-        val answer = reply.json()?.takeIf { reply.ok } ?: return
-        answer.optJSONObject("event")?.opt("ends_at")?.let { answer.put("ends_at", it) }
+        val answer = reply.json()?.takeIf { reply.ok }
         db.withTransaction {
             val ride = db.rides().get(rideId) ?: return@withTransaction
+            if (answer == null) {
+                // The key gone: asked no more (R4).
+                if (reply.status == UNAUTHORIZED) hold(ride, Blocked.KEY_GONE, now)
+                return@withTransaction
+            }
+            answer.optJSONObject("event")?.opt("ends_at")?.let { answer.put("ends_at", it) }
             answered(ride, Request(ride.key, JSONObject()), answer, now)
         }
     }
@@ -175,7 +181,7 @@ class Exchanges(
             "kept" -> db.pieces().update(piece.copy(state = PieceState.HELD, code = ""))
             "refused" -> db.pieces().update(piece.copy(state = PieceState.REFUSED, code = code))
             "later" -> {
-                val own = code == OUTSIDE_DAYS
+                val own = code == PieceCode.OUTSIDE_DAYS
                 val next = now + if (own) OUTSIDE_DAYS_MS else 0
                 db.pieces().update(piece.copy(state = PieceState.LATER, code = code, nextTry = next))
                 return !own
@@ -217,7 +223,6 @@ class Exchanges(
         const val BAD_REQUEST = 400
         const val UNAUTHORIZED = 401
         const val FORBIDDEN = 403
-        const val OUTSIDE_DAYS = "outside_days"
         const val OUTSIDE_DAYS_MS = 60 * 60 * 1000L
         const val RETRY_MS = 60 * 60 * 1000L
 
