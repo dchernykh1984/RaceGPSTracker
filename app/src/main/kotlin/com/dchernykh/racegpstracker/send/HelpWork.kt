@@ -16,6 +16,7 @@ import androidx.work.workDataOf
 import com.dchernykh.racegpstracker.R
 import com.dchernykh.racegpstracker.TrackerApp
 import com.dchernykh.racegpstracker.record.Notices
+import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -31,7 +32,11 @@ class HelpWork(
     override suspend fun doWork(): Result {
         val id = inputData.getString(ID) ?: return Result.success()
         val network = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) network else null
-        val wait = TrackerApp.of(applicationContext).help.byWork(id, network) ?: return Result.success()
+        val wait =
+            runCatching { TrackerApp.of(applicationContext).help.byWork(id, network) }
+                .onFailure { if (it is CancellationException) throw it }
+                .getOrElse { HelpCalls.MINUTE_MS } // a run that failed: the call's chain goes on
+                ?: return Result.success()
         enqueue(applicationContext, id, wait)
         return Result.success()
     }

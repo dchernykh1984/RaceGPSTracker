@@ -13,6 +13,7 @@ import androidx.work.WorkerParameters
 import com.dchernykh.racegpstracker.TrackerApp
 import com.dchernykh.racegpstracker.data.Rides
 import com.dchernykh.racegpstracker.record.RecordingService
+import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -34,7 +35,10 @@ class SendAfterRide(
         // No service, no fix: the event's end looked at here (R2).
         Rides.endPast(app.db, app.settings.now()).forEach { app.files.end(it) }
         // The work's own network, which may be a constrained one, from Android 9 (R4).
-        val next = app.sender.tick(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) network else null)
+        val next =
+            runCatching { app.sender.tick(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) network else null) }
+                .onFailure { if (it is CancellationException) throw it }
+                .getOrElse { SystemClock.elapsedRealtime() + MOST_MS } // a run that failed: the chain goes on
         val wait =
             when {
                 next != null -> (next - SystemClock.elapsedRealtime()).coerceIn(0, MOST_MS)

@@ -15,6 +15,7 @@ import android.os.Bundle
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
@@ -23,6 +24,7 @@ import com.dchernykh.racegpstracker.R
 import com.dchernykh.racegpstracker.TrackerApp
 import com.dchernykh.racegpstracker.data.Rides
 import com.dchernykh.racegpstracker.send.SendAlarm
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -108,7 +110,15 @@ class RecordingService : LifecycleService() {
                 Rides.endPast(app.db, app.settings.now()).forEach { app.files.end(it) }
                 wake.acquire(if (app.calls.unreceived()) CALL_HOLD_MS else BURST_MS)
             }
-            val next = listOfNotNull(app.sender.tick(), app.help.tick()).minOrNull()
+            val next =
+                runCatching { listOfNotNull(app.sender.tick(), app.help.tick()).minOrNull() }
+                    .onFailure { if (it is CancellationException) throw it }
+                    .getOrElse {
+                        // A pass that failed -- the storage full -- never stops the recording (FR-007):
+                        // again in a minute.
+                        Log.w(TAG, "a pass of the senders failed", it)
+                        SystemClock.elapsedRealtime() + Passes.MINUTE_MS
+                    }
             val calling = app.calls.unreceived()
             val then = Passes.then(next, SystemClock.elapsedRealtime(), fed, recording, listens)
             if (then != Passes.Then.AtOnce && !calling && wake.isHeld) wake.release()
@@ -270,6 +280,7 @@ class RecordingService : LifecycleService() {
         const val ACTION_RECORD = "com.dchernykh.racegpstracker.RECORD"
         const val ACTION_HELP = "com.dchernykh.racegpstracker.HELP"
         const val CALL_HOLD_MS = 10 * 60_000L
+        private const val TAG = "RecordingService"
         const val FIX_EVERY_MS = 1000L
 
         const val BURST_MS = 3 * 60_000L
