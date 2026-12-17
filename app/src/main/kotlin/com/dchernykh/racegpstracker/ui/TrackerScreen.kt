@@ -113,7 +113,8 @@ fun TrackerScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
-        shown.note?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyLarge) }
+        // A note's one placeholder is the emergency number: the call that reaches no one names it.
+        shown.note?.let { Text(stringResource(it, Words.EMERGENCY), style = MaterialTheme.typography.bodyLarge) }
         if (shown.rides.isNotEmpty()) {
             shown.warnings.forEach { WarningRow(it, actions) }
             if (shown.battery >= 0) Text(stringResource(R.string.battery, shown.battery))
