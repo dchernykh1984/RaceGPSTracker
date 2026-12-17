@@ -55,8 +55,9 @@ abstract class TrackerDatabase : RoomDatabase() {
      */
     private object Durable : Callback() {
         override fun onOpen(db: SupportSQLiteDatabase) {
-            db.query("PRAGMA journal_mode = TRUNCATE").close()
-            db.query("PRAGMA synchronous = FULL").close()
+            // A cursor runs its statement only when stepped: closed unread, a PRAGMA is never run.
+            db.query("PRAGMA journal_mode = TRUNCATE").use { it.moveToFirst() }
+            db.query("PRAGMA synchronous = FULL").use { it.moveToFirst() }
         }
     }
 }
