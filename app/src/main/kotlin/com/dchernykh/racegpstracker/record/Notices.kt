@@ -21,7 +21,6 @@ object Notices {
     const val RECORDING_CHANNEL = "recording"
     const val NOTICE_CHANNEL = "notices"
     const val RECORDING_ID = 1
-    const val NOTICE_ID = 2
     const val HELP_ID = 3
 
     fun channels(context: Context) {
@@ -78,8 +77,15 @@ object Notices {
                 .setAutoCancel(true)
                 .setContentIntent(openApp(context))
                 .build()
-        if (allowed(context)) NotificationManagerCompat.from(context).notify(NOTICE_ID, notice)
+        // Each kind its own: a full storage and the location off are both said, neither hiding the other.
+        if (allowed(context)) NotificationManagerCompat.from(context).notify(text, notice)
     }
+
+    /** A notice no longer true taken away: the location back on, room on the storage again. */
+    fun clear(
+        context: Context,
+        @StringRes text: Int,
+    ) = NotificationManagerCompat.from(context).cancel(text)
 
     /** Android 13 and later ask the rider for notifications; without them the screen says it (R2). */
     fun allowed(context: Context): Boolean =
