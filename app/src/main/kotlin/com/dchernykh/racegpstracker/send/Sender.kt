@@ -89,6 +89,21 @@ class Sender(
         return earliest
     }
 
+    /**
+     * After whole, a ride keeping pieces the site holds waiting outside the event's days asks it,
+     * once a day while the key lives, whether a change of the dates took one in (R4): true when one
+     * did, and the ride, whole no more, is sent again.
+     */
+    suspend fun outsideDays(ask: (String) -> Reply = { client.state(it) }): Boolean {
+        var again = false
+        for (ride in db.rides().all()) {
+            if (!settled(ride) || ride.blocked == Blocked.KEY_GONE || db.pieces().outsideDays(ride.id) == 0) continue
+            exchanges.state(ride.id, ask(ride.key), clock())
+            again = again || db.rides().get(ride.id)?.whole == false
+        }
+        return again
+    }
+
     /** Rides a 400 or a 403 holds while their key lives: tried every hour (R4). */
     suspend fun held(): Boolean = rides().any { it.blocked != null }
 

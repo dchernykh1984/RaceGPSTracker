@@ -4,6 +4,9 @@ import android.content.Context
 import android.net.Network
 import androidx.test.core.app.ApplicationProvider
 import com.dchernykh.racegpstracker.data.Blocked
+import com.dchernykh.racegpstracker.data.Piece
+import com.dchernykh.racegpstracker.data.PieceCode
+import com.dchernykh.racegpstracker.data.PieceState
 import com.dchernykh.racegpstracker.data.RideState
 import com.dchernykh.racegpstracker.data.TrackerDatabase
 import com.dchernykh.racegpstracker.data.ride
@@ -103,5 +106,48 @@ class SenderTest {
             assertNull(sender.tick())
             assertFalse(sender.held())
             assertTrue(sent.isEmpty())
+        }
+
+    private suspend fun wholeRide(entryId: Long): Long =
+        db.rides().insert(
+            ride(entryId = entryId, state = RideState.ENDED)
+                .copy(whole = true, finishedTold = true, firstSeq = 1, finishedPieces = 1, nextSeq = 2),
+        )
+
+    @Test
+    fun aWholeRideKeepingPiecesOutsideTheDaysAsksTheSiteAndIsSentAgainWhenTheDatesTookOneIn() =
+        runBlocking {
+            val outside = wholeRide(1)
+            db.pieces().insert(
+                Piece(outside, 1, 0, 0, "{}", state = PieceState.LATER, code = PieceCode.OUTSIDE_DAYS),
+            )
+            val plain = wholeRide(2)
+            db.pieces().insert(Piece(plain, 1, 0, 0, "{}", state = PieceState.HELD))
+            val asked = mutableListOf<String>()
+            val again =
+                sender.outsideDays { key ->
+                    asked += key
+                    Reply(
+                        200,
+                        """{"event": {"id": 1234, "ends_at": 1797379200000}, "held": [], "refused": [],
+                        "waiting": [[1, 1]], "finished": true, "whole": false, "help": []}""",
+                    )
+                }
+            assertTrue(again)
+            assertEquals(listOf("k-1"), asked) // the ride with nothing outside the days is not asked
+            assertFalse(db.rides().get(outside)!!.whole)
+            assertTrue(db.rides().get(plain)!!.whole)
+        }
+
+    @Test
+    fun aKeyGoneEndsTheDailyLook() =
+        runBlocking {
+            val outside = wholeRide(1)
+            db.pieces().insert(
+                Piece(outside, 1, 0, 0, "{}", state = PieceState.LATER, code = PieceCode.OUTSIDE_DAYS),
+            )
+            assertFalse(sender.outsideDays { Reply(401, "{}") })
+            assertEquals(Blocked.KEY_GONE, db.rides().get(outside)!!.blocked)
+            assertFalse(sender.outsideDays { error("asked again") })
         }
 }
