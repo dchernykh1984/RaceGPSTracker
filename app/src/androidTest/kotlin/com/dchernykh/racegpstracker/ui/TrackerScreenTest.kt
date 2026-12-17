@@ -3,7 +3,6 @@ package com.dchernykh.racegpstracker.ui
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -94,7 +93,7 @@ class TrackerScreenTest {
     fun aScreenReadersTapOpensTheConfirmationAtOnce() {
         show()
         rule
-            .onNode(hasClickAction() and hasAnyDescendant(hasText(text(R.string.help))))
+            .onNode(hasClickAction() and hasText(text(R.string.help)) and hasText(text(R.string.help_hold)))
             .performSemanticsAction(SemanticsActions.OnClick)
         rule.onNodeWithText(text(R.string.help_confirm)).assertIsDisplayed()
     }

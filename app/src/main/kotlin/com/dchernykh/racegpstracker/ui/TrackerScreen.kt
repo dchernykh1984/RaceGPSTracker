@@ -196,7 +196,8 @@ private fun HelpPart(
                 .fillMaxWidth()
                 .heightIn(min = 96.dp)
                 .background(MaterialTheme.colorScheme.error, RoundedCornerShape(16.dp))
-                .semantics {
+                // One stop for a screen reader, its words and its action together.
+                .semantics(mergeDescendants = true) {
                     role = Role.Button
                     onClick(label) {
                         confirming = true
