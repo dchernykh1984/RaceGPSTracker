@@ -139,4 +139,17 @@ class RecorderTest {
             assertEquals(Positions.AFTER_BREAK, flags(recorder.take(rideId, fix(2))))
             assertEquals(Positions.AFTER_BREAK, flags(recorder.take(other, fix(2))))
         }
+
+    @Test
+    fun withNoFixARideWhoseEndPassedIsEndedByTheClockSetRight() =
+        runBlocking {
+            record()
+            val untold = db.rides().insert(ride(entryId = 7, endsAt = clock - 1))
+            Rides.start(db, untold, clock) // an end the site has not given since this Start
+            db.rides().update(db.rides().get(rideId)!!.copy(endsAt = clock - 1, endsKnown = true))
+            val ended = Rides.endPast(db, clock)
+            assertEquals(listOf(rideId), ended.map { it.id })
+            assertEquals(RideState.ENDED, db.rides().get(rideId)!!.state)
+            assertEquals(RideState.RECORDING, db.rides().get(untold)!!.state)
+        }
 }
