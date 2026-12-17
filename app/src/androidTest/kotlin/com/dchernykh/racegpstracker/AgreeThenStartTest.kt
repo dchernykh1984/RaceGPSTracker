@@ -27,6 +27,7 @@ class AgreeThenStartTest {
 
     @Before
     fun grant() {
+        runBlocking { app.db.clearAllTables() } // a ride an earlier run of the app left would be a second Start
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         for (permission in SystemSettings.needed()) {
             val done = automation.executeShellCommand("pm grant ${rule.activity.packageName} $permission")
