@@ -6,7 +6,9 @@ import com.dchernykh.racegpstracker.data.HelpCall
 import com.dchernykh.racegpstracker.data.RideState
 import com.dchernykh.racegpstracker.data.ride
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -46,5 +48,16 @@ class WordsTest {
         assertEquals(R.string.help_answered, Words.call(call.copy(received = true, answered = true)))
         assertEquals(R.string.off_waiting, Words.call(call.copy(calledOff = true)))
         assertEquals(R.string.off_delivered, Words.call(call.copy(calledOff = true, offReceived = true)))
+    }
+
+    @Test
+    fun onlyACallStillSentCanBeCalledOff() {
+        val ride = ride().copy(endsAt = 1_000)
+        assertTrue(Words.canCallOff(call, ride, now = 1_000))
+        assertFalse(Words.canCallOff(call.copy(calledOff = true), ride, now = 1_000))
+        assertFalse(Words.canCallOff(call.copy(answered = true), ride, now = 1_000))
+        assertFalse(Words.canCallOff(call, ride, now = 1_001 + 24 * 60 * 60_000L)) // a day past the end
+        assertFalse(Words.canCallOff(call, ride.copy(blocked = Blocked.KEY_GONE), now = 1_000))
+        assertFalse(Words.canCallOff(call, null, now = 1_000))
     }
 }

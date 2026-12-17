@@ -6,6 +6,7 @@ import com.dchernykh.racegpstracker.data.Blocked
 import com.dchernykh.racegpstracker.data.HelpCall
 import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.data.RideState
+import com.dchernykh.racegpstracker.send.HelpCalls
 import org.json.JSONObject
 
 /** What the screen says of a ride and a call (FR-013, FR-014, FR-015), apart from drawing it. */
@@ -52,6 +53,13 @@ object Words {
         ride: Ride,
         now: Long,
     ): Int? = ride.lastAnswerAt?.let { ((now - it).coerceAtLeast(0) / MINUTE_MS).toInt() }
+
+    /** A call still sent, not yet called off: settled ones -- answered, a day past the end, the key gone -- are not. */
+    fun canCallOff(
+        call: HelpCall,
+        ride: Ride?,
+        now: Long,
+    ): Boolean = ride != null && !call.calledOff && !HelpCalls.settled(call, ride, now)
 
     /** Where a call is: its calling off, else answered, delivered or not yet. */
     @StringRes
