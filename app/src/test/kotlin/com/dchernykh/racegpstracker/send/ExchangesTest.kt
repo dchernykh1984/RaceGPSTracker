@@ -274,7 +274,7 @@ class ExchangesTest {
             val finished = exchanges.next(ride(), true, 3, false)!!
             assertEquals(0, finished.finished)
             assertEquals(Outcome.Held(Blocked.UPDATE), exchanges.apply(rideId, finished, Reply(400, "{}"), 4))
-            assertNull(exchanges.next(ride(), true, 5, false)!!.finished) // the newest position alone till the hour
+            assertNull(exchanges.next(ride(), true, 5, false)) // an ended ride: nothing till the hour
             val retry = exchanges.next(ride(), true, 4 + Exchanges.RETRY_MS, false)!!
             assertEquals(0, retry.finished)
             val took = """{"held": [], "refused": [], "waiting": [], "finished": true, "whole": true}"""
