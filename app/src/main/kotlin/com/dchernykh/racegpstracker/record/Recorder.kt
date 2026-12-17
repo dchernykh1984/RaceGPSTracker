@@ -1,6 +1,7 @@
 package com.dchernykh.racegpstracker.record
 
 import android.database.sqlite.SQLiteFullException
+import android.os.SystemClock
 import com.dchernykh.racegpstracker.data.Position
 import com.dchernykh.racegpstracker.data.Rides
 import com.dchernykh.racegpstracker.data.Settings
@@ -39,6 +40,7 @@ class Recorder(
     private val settings: Settings,
     private val battery: () -> Int,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val elapsed: () -> Long = SystemClock::elapsedRealtime,
 ) {
     /** Each ride's last fix in this process: none -- the service's start, a break asked -- is a break. */
     private val lastFixMs = mutableMapOf<Long, Long>()
@@ -53,7 +55,8 @@ class Recorder(
         fix: Fix,
     ): Taken {
         val fixMs = fix.elapsedNanos / NANOS_IN_MS
-        val now = clock()
+        // The phone's clock when the fix came, not when it is taken: one may wait behind a slow write.
+        val now = clock() - (elapsed() - fixMs).coerceAtLeast(0)
         val gap = lastFixMs[rideId].let { it == null || fixMs - it > Positions.BREAK_AFTER_MS }
         val position = Positions.of(rideId, fix, now, battery(), gap)
         settings.clockOffset = position.t - now
