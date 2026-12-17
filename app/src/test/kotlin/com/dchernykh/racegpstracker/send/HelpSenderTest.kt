@@ -338,6 +338,19 @@ class HelpSenderTest {
         }
 
     @Test
+    fun afterThePhonesRestartAPlaceOverAMinuteOlderThanThePressWaitsForANewFix() =
+        runBlocking {
+            val rideId = db.rides().insert(ride(state = RideState.RECORDING).copy(agreed = true))
+            val pressed = elapsed + 5 * 60 * HelpCalls.MINUTE_MS // by the old boot's elapsed realtime
+            val fiveMinutes = 5 * HelpCalls.MINUTE_MS
+            val old = Place(t = clock - fiveMinutes, lat = 1, lon = 2, elapsed = pressed - fiveMinutes)
+            calls.press(db.rides().get(rideId)!!, clock, pressed, old)
+            assertTrue(calls.wantsFix()) // five minutes older than the press by its own time: the satellites stay on
+            assertTrue(calls.fix(fix(elapsed))) // the new boot's first fix: fresh, sent at once
+            assertFalse(calls.wantsFix())
+        }
+
+    @Test
     fun aCallRateLimitedOrRefusedKeepsItsMinuteAndHoldsNoPiece() =
         runBlocking {
             press()

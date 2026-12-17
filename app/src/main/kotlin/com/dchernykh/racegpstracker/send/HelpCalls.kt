@@ -110,7 +110,8 @@ class HelpCalls(
         for ((open, _) in open()) {
             update(open.id) { call ->
                 if ((call.placeT ?: 0) > place.t) return@update call
-                if (!fresh(call, call.placeElapsed, elapsed()) && fresh(call, place.elapsed, elapsed())) {
+                val was = fresh(call, call.placeT, call.placeElapsed, elapsed())
+                if (!was && fresh(call, place.t, place.elapsed, elapsed())) {
                     soon += call.id
                     now = true
                 }
@@ -121,7 +122,8 @@ class HelpCalls(
     }
 
     /** A call waits for a fix under a minute old at its press: the service listens until one comes. */
-    suspend fun wantsFix(): Boolean = open().any { (call, _) -> !fresh(call, call.placeElapsed, elapsed()) }
+    suspend fun wantsFix(): Boolean =
+        open().any { (call, _) -> !fresh(call, call.placeT, call.placeElapsed, elapsed()) }
 
     /** A call the site has not yet said `received` of: the service holds its wake lock meanwhile. */
     suspend fun unreceived(): Boolean =
@@ -175,13 +177,20 @@ class HelpCalls(
                 ride.blocked == Blocked.KEY_GONE ||
                 ride.endsAt?.let { now > it + DAY_MS } == true
 
-        /** Under a minute old at the press; after the phone's restart every fix is newer than the press. */
+        /**
+         * Under a minute old at the press: by elapsed realtime, or -- the phone restarted since, its
+         * elapsed realtime begun again -- by the fix's own time against the press's.
+         */
         fun fresh(
             call: HelpCall,
+            placeT: Long?,
             placeElapsed: Long?,
             elapsedNow: Long,
-        ) = placeElapsed != null &&
-            (placeElapsed >= call.pressedElapsed - MINUTE_MS || call.pressedElapsed > elapsedNow)
+        ) = if (call.pressedElapsed > elapsedNow) {
+            placeT != null && placeT >= call.t - MINUTE_MS
+        } else {
+            placeElapsed != null && placeElapsed >= call.pressedElapsed - MINUTE_MS
+        }
 
         /** A call's own id: 16 hex digits, random. */
         fun newId(): String {
