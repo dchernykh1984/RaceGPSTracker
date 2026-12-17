@@ -266,6 +266,23 @@ class ExchangesTest {
         }
 
     @Test
+    fun aWordFinishedTheSiteCannotReadHoldsTheTrackAsAPieceDoes() =
+        runBlocking {
+            exchanges.apply(rideId, exchanges.next(ride(), true, 0, false)!!, answer(), now = 1)
+            Rides.end(db, rideId, now = 2)
+            exchanges.next(ride(), true, 3, false)!! // settles the last number
+            val finished = exchanges.next(ride(), true, 3, false)!!
+            assertEquals(0, finished.finished)
+            assertEquals(Outcome.Held(Blocked.UPDATE), exchanges.apply(rideId, finished, Reply(400, "{}"), 4))
+            assertNull(exchanges.next(ride(), true, 5, false)!!.finished) // the newest position alone till the hour
+            val retry = exchanges.next(ride(), true, 4 + Exchanges.RETRY_MS, false)!!
+            assertEquals(0, retry.finished)
+            val took = """{"held": [], "refused": [], "waiting": [], "finished": true, "whole": true}"""
+            exchanges.apply(rideId, retry, Reply(200, took), 5 + Exchanges.RETRY_MS)
+            assertNull(ride().blocked) // an updated site took it
+        }
+
+    @Test
     fun aRequestWithAReplacedKeyIsSentAgainWithTheNew() =
         runBlocking {
             val old = exchanges.next(ride(), true, 0, false)!!

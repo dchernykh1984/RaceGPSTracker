@@ -20,7 +20,10 @@ data class Request(
     val body: JSONObject,
     val pieceSeq: Int? = null,
     val finished: Int? = null,
-)
+) {
+    /** It carries the track -- a piece or the word `finished` --, which a 400 holds until an update (R4). */
+    val track get() = pieceSeq != null || finished != null
+}
 
 /** What an answer means for the sender's pace (R4). */
 sealed interface Outcome {
@@ -103,7 +106,7 @@ class Exchanges(
             val answer = reply.json()
             when {
                 reply.ok && answer != null -> answered(ride, request, answer, now)
-                reply.status == BAD_REQUEST && request.pieceSeq != null -> hold(ride, Blocked.UPDATE, now)
+                reply.status == BAD_REQUEST && request.track -> hold(ride, Blocked.UPDATE, now)
                 reply.status == BAD_REQUEST -> Outcome.Answered(more = false, eventLater = false)
                 reply.status == UNAUTHORIZED -> hold(ride, Blocked.KEY_GONE, now)
                 reply.status == FORBIDDEN -> hold(ride, Blocked.ENTRY_REJECTED, now)
@@ -237,7 +240,7 @@ class Exchanges(
             val lifted =
                 ride.blocked == Blocked.ENTRY_REJECTED ||
                     ride.blocked == Blocked.KEY_GONE ||
-                    (ride.blocked == Blocked.UPDATE && request.pieceSeq != null)
+                    (ride.blocked == Blocked.UPDATE && request.track)
             if (lifted) ride = ride.copy(blocked = null)
             if (answer.has("ends_at") && !answer.isNull("ends_at")) {
                 ride =
