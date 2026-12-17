@@ -48,9 +48,14 @@ abstract class TrackerDatabase : RoomDatabase() {
         }
     }
 
-    /** Every committed position on the storage before the next: the open connection's own PRAGMA. */
+    /**
+     * Every committed position on the storage before the next: the open connection's own PRAGMAs.
+     * Room's TRUNCATE only keeps WAL off -- the rollback journal is the platform's, PERSIST on
+     * Android 7 --, so the journal's mode is set here too, as R2 asks.
+     */
     private object Durable : Callback() {
         override fun onOpen(db: SupportSQLiteDatabase) {
+            db.query("PRAGMA journal_mode = TRUNCATE").close()
             db.query("PRAGMA synchronous = FULL").close()
         }
     }
