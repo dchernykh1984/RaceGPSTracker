@@ -38,7 +38,8 @@ object SystemSettings {
 
     /**
      * The settings a permission's answer leaves the rider to (R1): one refused for good -- asked for
-     * before, and the system marks no rationale -- opens them; a first request the rider dismissed,
+     * before, and the system marks no rationale -- opens them, the location's first, else the storage's on
+     * Android 7-9; a first request the rider dismissed,
      * which Android 11 and later answer with no rationale too, does not. Null when nothing is.
      */
     fun refusedForGood(
@@ -48,7 +49,11 @@ object SystemSettings {
         asked: (String) -> Boolean,
     ): Warning? {
         fun forGood(permission: String) = result[permission] == false && !rationale(permission) && asked(permission)
-        return if (!located && forGood(Manifest.permission.ACCESS_FINE_LOCATION)) Warning.LOCATION else null
+        return when {
+            !located && forGood(Manifest.permission.ACCESS_FINE_LOCATION) -> Warning.LOCATION
+            forGood(Manifest.permission.WRITE_EXTERNAL_STORAGE) -> Warning.STORAGE
+            else -> null
+        }
     }
 
     fun warnings(context: Context): List<Warning> =

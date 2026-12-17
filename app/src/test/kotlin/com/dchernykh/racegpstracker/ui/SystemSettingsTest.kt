@@ -39,4 +39,19 @@ class SystemSettingsTest {
         assertNull(SystemSettings.refusedForGood(refused, false, rationale = { true }, asked = { true }))
         assertNull(SystemSettings.refusedForGood(mapOf(fine to true), true, rationale = { false }, asked = { true }))
     }
+
+    @Test
+    fun theStorageRefusedForGoodOpensItsSettingsTooTheLocationsFirst() {
+        val storage = Manifest.permission.WRITE_EXTERNAL_STORAGE
+        val located = mapOf(fine to true, storage to false)
+        assertEquals(
+            Warning.STORAGE,
+            SystemSettings.refusedForGood(located, true, rationale = { false }, asked = { true }),
+        )
+        val neither = mapOf(fine to false, storage to false)
+        assertEquals(
+            Warning.LOCATION,
+            SystemSettings.refusedForGood(neither, false, rationale = { false }, asked = { true }),
+        )
+    }
 }
