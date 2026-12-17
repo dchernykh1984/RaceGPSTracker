@@ -46,6 +46,7 @@ class RecordingService : LifecycleService() {
     private var unwatch: () -> Unit = {}
     private var waker: Job? = null
     private var alarmAt = 0L
+    private var fullAt = 0L
 
     private val wake by lazy {
         (getSystemService(POWER_SERVICE) as PowerManager)
@@ -73,11 +74,16 @@ class RecordingService : LifecycleService() {
      */
     private suspend fun record(app: TrackerApp) {
         for (fix in fixes) {
+            if (storageFull && Passes.tryRoomAgain(fullAt, SystemClock.elapsedRealtime(), filesDir.usableSpace)) {
+                storageFull = false
+                app.recorder.breakNext() // the positions missed make a break
+            }
             for (ride in if (storageFull) emptyList() else app.db.rides().recording()) {
                 when (app.recorder.take(ride.id, fix)) {
                     Taken.StorageFull -> {
                         // The recording stops with its notice; the service goes on for the calls (R2, R7).
                         storageFull = true
+                        fullAt = SystemClock.elapsedRealtime()
                         Notices.post(this, R.string.storage_full)
                     }
                     is Taken.Ended -> app.sender.now()

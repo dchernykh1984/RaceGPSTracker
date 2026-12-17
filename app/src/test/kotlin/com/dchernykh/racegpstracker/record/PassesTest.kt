@@ -44,4 +44,12 @@ class PassesTest {
         assertEquals(Passes.Then.AtOnce, Passes.then(now, now, fed = false, recording = false, listens = false))
         assertEquals(Passes.Then.AtOnce, Passes.then(now - 5, now, fed = false, recording = false, listens = false))
     }
+
+    @Test
+    fun aFullStorageIsTriedAgainOnceAMinuteOnceThePhoneHasRoom() {
+        val full = 1_000L
+        assertEquals(false, Passes.tryRoomAgain(full, full + 59_999, freeBytes = Passes.ROOM_BYTES))
+        assertEquals(false, Passes.tryRoomAgain(full, full + 60_000, freeBytes = Passes.ROOM_BYTES - 1))
+        assertEquals(true, Passes.tryRoomAgain(full, full + 60_000, freeBytes = Passes.ROOM_BYTES))
+    }
 }
