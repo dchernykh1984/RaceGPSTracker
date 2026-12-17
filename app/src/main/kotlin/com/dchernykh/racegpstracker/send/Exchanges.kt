@@ -1,5 +1,6 @@
 package com.dchernykh.racegpstracker.send
 
+import android.util.Log
 import androidx.room.withTransaction
 import com.dchernykh.racegpstracker.data.Blocked
 import com.dchernykh.racegpstracker.data.Piece
@@ -12,6 +13,7 @@ import com.dchernykh.racegpstracker.data.TrackerDatabase
 import com.dchernykh.racegpstracker.net.Reply
 import com.dchernykh.racegpstracker.record.Positions
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 
 /** One exchange's request and what went in it (R4). */
@@ -99,19 +101,25 @@ class Exchanges(
         reply: Reply,
         now: Long,
     ): Outcome =
-        db.withTransaction {
-            val ride = db.rides().get(rideId) ?: return@withTransaction Outcome.Failed
-            // A request sent with a key a new one replaced since is sent again with the new (R4).
-            if (request.key != ride.key) return@withTransaction Outcome.Answered(more = true, eventLater = false)
-            val answer = reply.json()
-            when {
-                reply.ok && answer != null -> answered(ride, request, answer, now)
-                reply.status == BAD_REQUEST && request.track -> hold(ride, Blocked.UPDATE, now)
-                reply.status == BAD_REQUEST -> Outcome.Answered(more = false, eventLater = false)
-                reply.status == UNAUTHORIZED -> hold(ride, Blocked.KEY_GONE, now)
-                reply.status == FORBIDDEN -> hold(ride, Blocked.ENTRY_REJECTED, now)
-                else -> Outcome.Failed
+        try {
+            db.withTransaction {
+                val ride = db.rides().get(rideId) ?: return@withTransaction Outcome.Failed
+                // A request sent with a key a new one replaced since is sent again with the new (R4).
+                if (request.key != ride.key) return@withTransaction Outcome.Answered(more = true, eventLater = false)
+                val answer = reply.json()
+                when {
+                    reply.ok && answer != null -> answered(ride, request, answer, now)
+                    reply.status == BAD_REQUEST && request.track -> hold(ride, Blocked.UPDATE, now)
+                    reply.status == BAD_REQUEST -> Outcome.Answered(more = false, eventLater = false)
+                    reply.status == UNAUTHORIZED -> hold(ride, Blocked.KEY_GONE, now)
+                    reply.status == FORBIDDEN -> hold(ride, Blocked.ENTRY_REJECTED, now)
+                    else -> Outcome.Failed
+                }
             }
+        } catch (malformed: JSONException) {
+            // An answer the phone cannot read is a failed request: tried again after its pause, nothing kept.
+            Log.w(TAG, "the site's answer could not be read", malformed)
+            Outcome.Failed
         }
 
     /** The refusal kept with its moment: the next try an hour after it (R4). */
@@ -134,15 +142,19 @@ class Exchanges(
         now: Long,
     ) {
         val answer = reply.json()?.takeIf { reply.ok }
-        db.withTransaction {
-            val ride = db.rides().get(rideId) ?: return@withTransaction
-            if (answer == null) {
-                // The key gone: asked no more (R4).
-                if (reply.status == UNAUTHORIZED) hold(ride, Blocked.KEY_GONE, now)
-                return@withTransaction
+        try {
+            db.withTransaction {
+                val ride = db.rides().get(rideId) ?: return@withTransaction
+                if (answer == null) {
+                    // The key gone: asked no more (R4).
+                    if (reply.status == UNAUTHORIZED) hold(ride, Blocked.KEY_GONE, now)
+                    return@withTransaction
+                }
+                answer.optJSONObject("event")?.opt("ends_at")?.let { answer.put("ends_at", it) }
+                answered(ride, Request(ride.key, JSONObject()), answer, now)
             }
-            answer.optJSONObject("event")?.opt("ends_at")?.let { answer.put("ends_at", it) }
-            answered(ride, Request(ride.key, JSONObject()), answer, now)
+        } catch (malformed: JSONException) {
+            Log.w(TAG, "the site's state could not be read", malformed)
         }
     }
 
@@ -229,6 +241,7 @@ class Exchanges(
         const val FORBIDDEN = 403
         const val OUTSIDE_DAYS_MS = 60 * 60 * 1000L
         const val RETRY_MS = 60 * 60 * 1000L
+        private const val TAG = "Exchanges"
 
         /** The answer's moment, the refusal it lifts, and the event's end as the site has it now. */
         private fun refreshed(

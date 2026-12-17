@@ -296,6 +296,17 @@ class ExchangesTest {
         }
 
     @Test
+    fun anAnswerThePhoneCannotReadIsAFailedRequestAndKeepsNothing() =
+        runBlocking {
+            val request = exchanges.next(ride(), true, 0, false)!!
+            val broken =
+                Reply(200, """{"held": [[1]], "refused": [], "waiting": [], "finished": false, "whole": false}""")
+            assertEquals(Outcome.Failed, exchanges.apply(rideId, request, broken, now = 1))
+            assertNull(ride().firstSeq) // nothing of it kept: the transaction rolled back
+            assertNull(ride().lastAnswerAt)
+        }
+
+    @Test
     fun aRequestWithAReplacedKeyIsSentAgainWithTheNew() =
         runBlocking {
             val old = exchanges.next(ride(), true, 0, false)!!
