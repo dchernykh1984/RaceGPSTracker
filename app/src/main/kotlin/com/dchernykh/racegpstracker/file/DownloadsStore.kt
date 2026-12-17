@@ -42,7 +42,11 @@ class DownloadsStore(
         bytes: ByteArray,
         sync: Boolean,
     ) {
-        checkNotNull(resolver.openFileDescriptor(Uri.parse(handle), "wa")).use { descriptor ->
+        val uri = Uri.parse(handle)
+        // Android 10 keeps the row of a file deleted from the folder, and "wa" makes the file again, empty:
+        // refused as the folder's is, so the next line opens a new file with its header (R5).
+        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) checkNotNull(resolver.openFileDescriptor(uri, "r")).close()
+        checkNotNull(resolver.openFileDescriptor(uri, "wa")).use { descriptor ->
             FileOutputStream(descriptor.fileDescriptor).use { out ->
                 out.write(bytes)
                 if (sync) out.fd.sync()
