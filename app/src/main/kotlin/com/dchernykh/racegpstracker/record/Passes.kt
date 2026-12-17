@@ -1,5 +1,7 @@
 package com.dchernykh.racegpstracker.record
 
+import kotlinx.coroutines.CancellationException
+
 /**
  * What the service's senders' loop does after a pass (R2, R4): fixes pass the loop each second while
  * it listens; without them -- a restart on Android 11 and later records nothing, the permission gone,
@@ -37,6 +39,31 @@ object Passes {
         now: Long,
         freeBytes: Long,
     ): Boolean = now - fullAt >= MINUTE_MS && freeBytes >= ROOM_BYTES
+
+    /**
+     * One pass of both senders (R7): the calls' first, each apart, so the track's failing -- the storage
+     * full throws in its cut or its answer's write -- never holds a call back. A pass that failed never
+     * stops the recording (FR-007): that sender goes again in a minute. The earliest next moment, or null
+     * when neither has anything left.
+     */
+    suspend fun senders(
+        calls: suspend () -> Long?,
+        track: suspend () -> Long?,
+        now: () -> Long,
+        failed: (Throwable) -> Unit,
+    ): Long? = listOfNotNull(apart(calls, now, failed), apart(track, now, failed)).minOrNull()
+
+    private suspend fun apart(
+        sender: suspend () -> Long?,
+        now: () -> Long,
+        failed: (Throwable) -> Unit,
+    ): Long? =
+        runCatching { sender() }
+            .onFailure { if (it is CancellationException) throw it }
+            .getOrElse {
+                failed(it)
+                now() + MINUTE_MS
+            }
 
     fun then(
         next: Long?,

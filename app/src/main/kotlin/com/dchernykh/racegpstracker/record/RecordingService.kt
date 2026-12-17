@@ -25,7 +25,6 @@ import com.dchernykh.racegpstracker.R
 import com.dchernykh.racegpstracker.TrackerApp
 import com.dchernykh.racegpstracker.data.Rides
 import com.dchernykh.racegpstracker.send.SendAlarm
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -111,18 +110,16 @@ class RecordingService : LifecycleService() {
             val (recording, listens, fed) = satellites(app, begun)
             if (!fed) wake.acquire(if (app.calls.unreceived()) CALL_HOLD_MS else BURST_MS)
             val next =
-                runCatching {
-                    // The event's end by the clock set right at every pass: a listener may hear no fix for long --
-                    // indoors after the finish, the location turned off -- and a fix alone would never end it (R2).
-                    Rides.endPast(app.db, app.settings.now()).forEach { app.files.end(it) }
-                    listOfNotNull(app.sender.tick(), app.help.tick()).minOrNull()
-                }.onFailure { if (it is CancellationException) throw it }
-                    .getOrElse {
-                        // A pass that failed -- the storage full -- never stops the recording (FR-007):
-                        // again in a minute.
-                        Log.w(TAG, "a pass of the senders failed", it)
-                        SystemClock.elapsedRealtime() + Passes.MINUTE_MS
-                    }
+                Passes.senders(
+                    calls = { app.help.tick() },
+                    track = {
+                        // The event's end by the clock set right at every pass: a listener may hear no fix
+                        // for long -- indoors after the finish, the location off --, a fix alone never ends it (R2).
+                        Rides.endPast(app.db, app.settings.now()).forEach { app.files.end(it) }
+                        app.sender.tick()
+                    },
+                    now = SystemClock::elapsedRealtime,
+                ) { Log.w(TAG, "a pass of a sender failed", it) }
             val calling = app.calls.unreceived()
             val then = Passes.then(next, SystemClock.elapsedRealtime(), fed, recording, listens)
             if (then != Passes.Then.AtOnce && !calling && wake.isHeld) wake.release()
