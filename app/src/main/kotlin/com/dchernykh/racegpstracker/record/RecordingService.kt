@@ -49,6 +49,9 @@ class RecordingService : LifecycleService() {
 
     /** The starts of this service, counted on the main thread. */
     private var starts = 0
+
+    /** Started where it may have the satellites: from the screen, a call, or a restart on Android 7-10 (R2). */
+    private var mayListen = false
     private var fullAt = 0L
 
     private val wake by lazy {
@@ -77,11 +80,6 @@ class RecordingService : LifecycleService() {
      */
     private suspend fun record(app: TrackerApp) {
         for (fix in fixes) {
-            if (storageFull && Passes.tryRoomAgain(fullAt, SystemClock.elapsedRealtime(), filesDir.usableSpace)) {
-                storageFull = false
-                Notices.clear(this, R.string.storage_full)
-                app.recorder.breakNext() // the positions missed make a break
-            }
             for (ride in if (storageFull) emptyList() else app.db.rides().recording()) {
                 when (app.recorder.take(ride.id, fix)) {
                     Taken.StorageFull -> {
@@ -108,22 +106,7 @@ class RecordingService : LifecycleService() {
     private suspend fun send(app: TrackerApp) {
         for (tick in ticks) {
             val begun = withContext(Dispatchers.Main) { starts }
-            val recording =
-                !storageFull &&
-                    app.db
-                        .rides()
-                        .recording()
-                        .isNotEmpty()
-            val listens = recording || app.calls.wantsFix()
-            // No ride records and every call has a fresh place: the satellites let go, the notice says it only
-            // sends -- unless a Start came while this pass read Room, whose listener stays.
-            if (!listens &&
-                withContext(Dispatchers.Main) { starts == begun && stopListening() }
-            ) {
-                Notices.show(this, R.string.sending_title)
-            }
-            // Fixes pass this loop each second; without them the alarm does (R2).
-            val fed = withContext(Dispatchers.Main) { listening != null }
+            val (recording, listens, fed) = satellites(app, begun)
             if (!fed) wake.acquire(if (app.calls.unreceived()) CALL_HOLD_MS else BURST_MS)
             val next =
                 runCatching {
@@ -143,6 +126,45 @@ class RecordingService : LifecycleService() {
             if (then != Passes.Then.AtOnce && !calling && wake.isHeld) wake.release()
             follow(then, calling)
         }
+    }
+
+    /** What a pass works with: a ride recording, the satellites wanted, the fixes coming. */
+    private data class Pass(
+        val recording: Boolean,
+        val listens: Boolean,
+        val fed: Boolean,
+    )
+
+    /**
+     * The satellites as the pass finds them: a full storage tried again -- the alarm brings the passes, and no
+     * fix comes once nothing listens (R2) --; let go when no ride records and every call has a fresh place,
+     * unless a Start came while this pass read Room; taken up again where this service's start lets it.
+     */
+    private suspend fun satellites(
+        app: TrackerApp,
+        begun: Int,
+    ): Pass {
+        if (storageFull && Passes.tryRoomAgain(fullAt, SystemClock.elapsedRealtime(), filesDir.usableSpace)) {
+            storageFull = false
+            Notices.clear(this, R.string.storage_full)
+            app.recorder.breakNext() // the positions missed make a break
+        }
+        val recording =
+            !storageFull &&
+                app.db
+                    .rides()
+                    .recording()
+                    .isNotEmpty()
+        val listens = recording || app.calls.wantsFix()
+        if (!listens && withContext(Dispatchers.Main) { starts == begun && stopListening() }) {
+            Notices.show(this, R.string.sending_title)
+        }
+        val fed =
+            withContext(Dispatchers.Main) {
+                if (listens && listening == null && mayListen) listen()
+                listening != null
+            }
+        return Pass(recording, listens, fed)
     }
 
     /**
@@ -193,6 +215,7 @@ class RecordingService : LifecycleService() {
                 else -> R.string.sending_title
             }
         if (!foreground(records, title)) return START_NOT_STICKY
+        mayListen = records
         TrackerApp.of(this).sender.now()
         ticks.trySend(Unit)
         if (records) {
