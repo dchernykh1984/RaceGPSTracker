@@ -7,11 +7,13 @@ import android.app.ActivityManager
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.dchernykh.racegpstracker.R
 import com.dchernykh.racegpstracker.data.Ride
@@ -21,18 +23,26 @@ import java.io.File
 
 /** What the system's settings would stop and the way to each (FR-020, R2); the ride's file to another app (FR-016). */
 object SystemSettings {
-    /** The location, and the notifications from Android 13: asked at Start. */
-    fun needed(): List<String> =
-        listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION) +
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                listOf(Manifest.permission.POST_NOTIFICATIONS)
-            } else {
-                emptyList()
-            }
+    /**
+     * Asked at Start (R1): the location; the notifications from Android 13; the storage up to Android
+     * 9, where the ride's file is a plain file in the public Downloads (R5).
+     */
+    fun needed(sdk: Int = Build.VERSION.SDK_INT): List<String> =
+        buildList {
+            add(Manifest.permission.ACCESS_FINE_LOCATION)
+            add(Manifest.permission.ACCESS_COARSE_LOCATION)
+            if (sdk >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
+            if (sdk <= Build.VERSION_CODES.P) add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        }
 
     fun warnings(context: Context): List<Warning> =
         buildList {
             if (!RecordingService.locationPermitted(context)) add(Warning.LOCATION)
+            if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
+                !granted(context, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            ) {
+                add(Warning.STORAGE)
+            }
             if (!notificationsOn(context)) add(Warning.NOTIFICATIONS)
             val power = context.getSystemService(Context.POWER_SERVICE) as PowerManager
             if (!power.isIgnoringBatteryOptimizations(context.packageName)) add(Warning.BATTERY)
@@ -84,6 +94,11 @@ object SystemSettings {
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         activity.startActivity(Intent.createChooser(send, activity.getString(R.string.share)))
     }
+
+    private fun granted(
+        context: Context,
+        permission: String,
+    ) = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
     /** The app's notifications on, and neither of its channels turned off (R2). */
     private fun notificationsOn(context: Context): Boolean {

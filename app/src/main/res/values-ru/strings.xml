@@ -56,4 +56,6 @@
     <string name="warn_location">Приложению не разрешена геолокация</string>
     <string name="open_settings">Настройки</string>
     <string name="power_bank">Для поездки на несколько дней нужен пауэрбанк</string>
+    <string name="allow">Разрешить</string>
+    <string name="warn_storage">Для файла поездки нужно разрешение на доступ к памяти</string>
 </resources>

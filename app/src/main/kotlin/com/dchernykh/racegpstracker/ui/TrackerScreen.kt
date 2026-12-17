@@ -70,8 +70,10 @@ interface Actions {
 /** What the system's settings would stop, each with its setting (FR-020, R2). */
 enum class Warning(
     @StringRes val text: Int,
+    @StringRes val action: Int = R.string.open_settings,
 ) {
-    LOCATION(R.string.warn_location),
+    LOCATION(R.string.warn_location, R.string.allow),
+    STORAGE(R.string.warn_storage, R.string.allow),
     NOTIFICATIONS(R.string.warn_notifications),
     BATTERY(R.string.warn_battery),
     RESTRICTED(R.string.warn_restricted),
@@ -130,7 +132,7 @@ private fun WarningRow(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(warning.text), color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
-        OutlinedButton(onClick = { actions.fix(warning) }) { Text(stringResource(R.string.open_settings)) }
+        OutlinedButton(onClick = { actions.fix(warning) }) { Text(stringResource(warning.action)) }
     }
 }
 
