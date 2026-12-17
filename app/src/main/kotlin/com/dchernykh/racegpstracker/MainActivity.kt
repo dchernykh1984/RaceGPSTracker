@@ -71,6 +71,20 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refresh()
+        lifecycleScope.launch {
+            // A ride Room says records that no service records -- restarted on Android 11 and later, the
+            // notice's tap --: recorded again from the screen, where the location may be had, after a break (R2).
+            val idle = !RecordingService.listens && !RecordingService.storageFull
+            if (idle &&
+                RecordingService.locationPermitted(this@MainActivity) &&
+                app.db
+                    .rides()
+                    .recording()
+                    .isNotEmpty()
+            ) {
+                RecordingService.record(this@MainActivity)
+            }
+        }
     }
 
     /** The rides, their counts and the calls as Room has them; the clock and the battery each half minute. */

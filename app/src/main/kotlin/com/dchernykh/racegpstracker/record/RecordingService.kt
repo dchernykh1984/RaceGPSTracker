@@ -47,9 +47,6 @@ class RecordingService : LifecycleService() {
     private var waker: Job? = null
     private var alarmAt = 0L
 
-    /** The storage was full: the rides' recording stopped until Start again; the calls go on. */
-    @Volatile
-    private var full = false
     private val wake by lazy {
         (getSystemService(POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tracker:send")
@@ -76,11 +73,11 @@ class RecordingService : LifecycleService() {
      */
     private suspend fun record(app: TrackerApp) {
         for (fix in fixes) {
-            for (ride in if (full) emptyList() else app.db.rides().recording()) {
+            for (ride in if (storageFull) emptyList() else app.db.rides().recording()) {
                 when (app.recorder.take(ride.id, fix)) {
                     Taken.StorageFull -> {
                         // The recording stops with its notice; the service goes on for the calls (R2, R7).
-                        full = true
+                        storageFull = true
                         Notices.post(this, R.string.storage_full)
                     }
                     is Taken.Ended -> app.sender.now()
@@ -101,7 +98,7 @@ class RecordingService : LifecycleService() {
     private suspend fun send(app: TrackerApp) {
         for (tick in ticks) {
             val recording =
-                !full &&
+                !storageFull &&
                     app.db
                         .rides()
                         .recording()
@@ -185,7 +182,7 @@ class RecordingService : LifecycleService() {
         ticks.trySend(Unit)
         if (records) {
             if (fromScreen) {
-                full = false // Start again: the storage may have room now
+                storageFull = false // Start again: the storage may have room now
                 TrackerApp.of(this).recorder.breakNext() // after a break
             }
             listen()
@@ -237,6 +234,7 @@ class RecordingService : LifecycleService() {
         val listener = Listener()
         manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, FIX_EVERY_MS, 0f, listener, Looper.getMainLooper())
         listening = listener
+        listens = true
         if (!manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) Notices.post(this, R.string.location_off)
     }
 
@@ -245,6 +243,7 @@ class RecordingService : LifecycleService() {
         val listener = listening ?: return false
         (getSystemService(LOCATION_SERVICE) as LocationManager).removeUpdates(listener)
         listening = null
+        listens = false
         return true
     }
 
@@ -293,6 +292,19 @@ class RecordingService : LifecycleService() {
         /** Running in this process: the watchdog's word that the service is gone. */
         @Volatile
         var running = false
+            private set
+
+        /** Listening for fixes: the screen records again a ride Room says records when no service does (R2). */
+        @Volatile
+        var listens = false
+            private set
+
+        /**
+         * The storage was full: the rides' recording stopped until Start again, the calls going on;
+         * the screen says so.
+         */
+        @Volatile
+        var storageFull = false
             private set
 
         @Volatile
