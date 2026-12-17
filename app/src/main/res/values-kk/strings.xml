@@ -8,7 +8,7 @@
     <string name="help_title">Көмек шақыруы жіберілуде</string>
     <string name="recording_stopped">Жазу тоқтады — жалғастыру үшін басыңыз</string>
     <string name="location_off">Геолокация өшірулі — оны қосыңыз</string>
-    <string name="permission_gone">Геолокацияға рұқсат алынды — оны беру үшін басыңыз</string>
+    <string name="permission_gone">Геолокацияға рұқсат қайтарып алынды — оны беру үшін басыңыз</string>
     <string name="storage_full">Жад толды: жазу тоқтады</string>
     <string name="sign_in">Кіру</string>
     <string name="no_rides">Сайттағы іс-шара бетін ашып, «Трекермен жүру» түймесін басыңыз немесе кіріңіз.</string>
@@ -32,7 +32,7 @@
     <string name="whole">Сайтта бүкіл трек бар</string>
     <string name="sending_on">Сайтқа бүкіл трек жеткенше жіберу жалғасады</string>
     <string name="blocked_update">Сайт тректі оқи алмайды: қолданбаны жаңартыңыз</string>
-    <string name="blocked_key_gone">Кілт сайтта қайтарылды: іс-шара бетінде «Трекермен жүру» түймесін қайта басыңыз</string>
+    <string name="blocked_key_gone">Кілт сайтта қайтарып алынды: іс-шара бетінде «Трекермен жүру» түймесін қайта басыңыз</string>
     <string name="blocked_rejected">Өтінім қабылданбады: ұйымдастырушы оны қайтарғанша ештеңе жіберілмейді</string>
     <string name="lost_part">Қолданба деректері жоғалғанға дейін жазылған тректің бір бөлігі сайтта болмауы мүмкін</string>
     <string name="help">Көмек шақыру</string>
