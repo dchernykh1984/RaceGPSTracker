@@ -1,6 +1,5 @@
 package com.dchernykh.racegpstracker
 
-import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -41,16 +40,19 @@ class MainActivity : ComponentActivity() {
     /** The agreement asked by Start: the rider's word starts the ride too. */
     private var startAgreed = false
     private val permissions =
-        registerForActivityResult(RequestMultiplePermissions()) {
+        registerForActivityResult(RequestMultiplePermissions()) { result ->
             refresh()
             val id = starting
             starting = null
-            if (RecordingService.locationPermitted(this)) {
-                if (id != null) lifecycleScope.launch { RideActions.start(this@MainActivity, id) }
-            } else if (!shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)) {
-                // Denied for good: the system asks no more, its own settings alone give it (R1).
-                SystemSettings.open(this, Warning.LOCATION)
-            }
+            val located = RecordingService.locationPermitted(this)
+            if (located && id != null) lifecycleScope.launch { RideActions.start(this@MainActivity, id) }
+            // Denied for good: the system asks no more, its own settings alone give it (R1).
+            val settings =
+                SystemSettings.refusedForGood(result, located, ::shouldShowRequestPermissionRationale) {
+                    app.settings.asked(it)
+                }
+            app.settings.ask(result.keys)
+            settings?.let { SystemSettings.open(this, it) }
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {

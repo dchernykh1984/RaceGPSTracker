@@ -36,6 +36,14 @@ class Settings(
             edit.apply()
         }
 
+    /** Asked for before: a refusal after that, the system marking no rationale, is for good (R1). */
+    fun asked(permission: String): Boolean = permission in prefs.getStringSet(KEY_ASKED, emptySet()).orEmpty()
+
+    fun ask(permissions: Collection<String>) {
+        val asked = prefs.getStringSet(KEY_ASKED, emptySet()).orEmpty() + permissions
+        prefs.edit().putStringSet(KEY_ASKED, asked).apply()
+    }
+
     /** The time by the contract's rule for `t`: the phone's clock set right by its last known difference. */
     fun now(clock: Long = System.currentTimeMillis()): Long = clock + (clockOffset ?: 0L)
 
@@ -44,5 +52,6 @@ class Settings(
         const val SOURCE_DIGITS = 12
         private const val KEY_INSTALLATION = "installation"
         private const val KEY_OFFSET = "clock_offset"
+        private const val KEY_ASKED = "asked"
     }
 }
