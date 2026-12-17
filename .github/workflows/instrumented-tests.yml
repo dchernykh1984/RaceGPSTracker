@@ -49,8 +49,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       # Built before the emulator starts: a download that fails is a failed build, and the
       # emulator's minutes are spent on the tests alone.
+      # The tests' site is a closed local port: nothing they do reaches the real site.
       - name: Build the app and its tests
-        run: ./gradlew assembleDebug assembleDebugAndroidTest
+        run: ./gradlew assembleDebug assembleDebugAndroidTest -Pracegpstracker.site=http://127.0.0.1:9
       - name: ${{ matrix.name }} instrumented tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -58,7 +59,7 @@ jobs:
           target: ${{ matrix.target }}
           arch: x86_64
           profile: ${{ matrix.profile }}
-          script: ./gradlew connectedDebugAndroidTest
+          script: ./gradlew connectedDebugAndroidTest -Pracegpstracker.site=http://127.0.0.1:9
       - name: Upload test report on failure
         if: failure()
         uses: actions/upload-artifact@v7

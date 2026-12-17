@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- The debug build's test site may be plain http (R6); the release keeps the platform's default. -->
+    <application android:networkSecurityConfig="@xml/network_security_config" />
+
+</manifest>
