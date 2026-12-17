@@ -226,6 +226,15 @@ class HelpSenderTest {
         }
 
     @Test
+    fun aCallOfARideWhoseEndIsUnknownStopsADayAfterItsPress() =
+        runBlocking {
+            val rideId = db.rides().insert(ride(state = RideState.RECORDING))
+            calls.press(db.rides().get(rideId)!!, clock - HelpCalls.DAY_MS - 1, elapsed, null)
+            assertNull(help.tick())
+            assertTrue(sent.isEmpty())
+        }
+
+    @Test
     fun aCallGoesWithTheRideRecordingElseTodaysElseTheNewestGoodKeyTheRiderAgreedFor() {
         val old = ride(entryId = 1).copy(id = 1, firstDay = "2026-11-01", agreed = true)
         val today = ride(entryId = 2).copy(id = 2, firstDay = "2026-12-20", endsAt = clock + 1, agreed = true)

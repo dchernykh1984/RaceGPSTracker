@@ -166,7 +166,10 @@ class HelpCalls(
                 fix.elapsedNanos / NANOS,
             )
 
-        /** Answered, called off and told, its key gone, or a day past the event's end: nothing more to send. */
+        /**
+         * Answered, called off and told, its key gone, or a day past the event's end -- the press's,
+         * the end unknown --: nothing more to send.
+         */
         fun settled(
             call: HelpCall,
             ride: Ride,
@@ -175,7 +178,7 @@ class HelpCalls(
             call.answered ||
                 (call.calledOff && call.offReceived) ||
                 ride.blocked == Blocked.KEY_GONE ||
-                ride.endsAt?.let { now > it + DAY_MS } == true
+                now > (ride.endsAt ?: call.t) + DAY_MS
 
         /**
          * Under a minute old at the press: by elapsed realtime, or -- the phone restarted since, its
