@@ -8,6 +8,10 @@ import com.dchernykh.racegpstracker.data.RideState
 import com.dchernykh.racegpstracker.data.TrackerDatabase
 import com.dchernykh.racegpstracker.record.Fix
 import com.dchernykh.racegpstracker.record.Positions
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.security.SecureRandom
@@ -34,7 +38,7 @@ class HelpCalls(
     /** A call written to Room: the storage full throws, as the phone's own does. */
     private val put: suspend (HelpCall) -> Unit = { db.help().put(it) },
 ) {
-    private val unsaved = ConcurrentHashMap<String, HelpCall>()
+    private val unsaved = MutableStateFlow<Map<String, HelpCall>>(emptyMap())
     private val lock = Mutex()
 
     /** Calls to send at once: pressed, called off, or their first fresh place come. */
@@ -81,12 +85,18 @@ class HelpCalls(
             change(call).also { save(it) }
         }
 
-    /** Every call as kept: Room's, each replaced by its newer copy in memory once the storage filled. */
-    private suspend fun all(): Collection<HelpCall> = (db.help().all().associateBy { it.id } + unsaved).values
+    /** The calls for the screen, a call kept in memory too, newest first (FR-015). */
+    fun observe(): Flow<List<HelpCall>> =
+        db.help().observe().combine(unsaved) { room, memory ->
+            (room.associateBy { it.id } + memory).values.sortedByDescending { it.t }
+        }
 
-    /** The calls still to send, with the rides whose keys carry them. */
+    /**
+     * The calls still to send, with the rides whose keys carry them: Room's, each replaced by its
+     * newer copy in memory once the storage filled.
+     */
     suspend fun open(): List<Pair<HelpCall, Ride>> =
-        all().mapNotNull { call ->
+        (db.help().all().associateBy { it.id } + unsaved.value).values.mapNotNull { call ->
             db.rides().get(call.rideId)?.let { ride -> (call to ride).takeUnless { settled(call, ride, clock()) } }
         }
 
@@ -117,7 +127,7 @@ class HelpCalls(
     suspend fun unreceived(): Boolean =
         open().any { (call, ride) -> !call.received && ride.blocked != Blocked.ENTRY_REJECTED }
 
-    suspend fun get(id: String): HelpCall? = unsaved[id] ?: db.help().get(id)
+    suspend fun get(id: String): HelpCall? = unsaved.value[id] ?: db.help().get(id)
 
     /**
      * In Room, or in memory when the storage is full; false for the latter (R7). The storage full
@@ -125,15 +135,15 @@ class HelpCalls(
      */
     @Suppress("SwallowedException")
     private suspend fun save(call: HelpCall): Boolean {
-        if (unsaved.containsKey(call.id)) {
-            unsaved[call.id] = call
+        if (unsaved.value.containsKey(call.id)) {
+            unsaved.update { it + (call.id to call) }
             return false
         }
         return try {
             put(call)
             true
         } catch (full: SQLiteFullException) {
-            unsaved[call.id] = call
+            unsaved.update { it + (call.id to call) }
             false
         }
     }

@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
                 .flatMapLatest { rides ->
                     val counts = rides.map { ride -> db.positions().observeCounts(ride.id) }
                     val all = if (counts.isEmpty()) flowOf(emptyList()) else combine(counts) { it.toList() }
-                    all.combine(db.help().observe()) { list, calls ->
+                    all.combine(app.calls.observe()) { list, calls ->
                         Triple(rides, rides.map { it.id }.zip(list).toMap(), calls)
                     }
                 }.collect { (rides, counts, calls) ->

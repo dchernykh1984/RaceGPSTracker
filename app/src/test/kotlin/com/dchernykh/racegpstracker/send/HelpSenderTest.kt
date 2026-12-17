@@ -12,6 +12,7 @@ import com.dchernykh.racegpstracker.data.ride
 import com.dchernykh.racegpstracker.net.Reply
 import com.dchernykh.racegpstracker.net.TrackerClient
 import com.dchernykh.racegpstracker.record.Fix
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
@@ -306,5 +307,13 @@ class HelpSenderTest {
             val second = sent.single { it.getJSONObject("help").getString("id") == later }
             assertTrue(second.getJSONObject("help").getBoolean("called_off"))
             assertTrue(calls.get(later)!!.calledOff)
+        }
+
+    @Test
+    fun theScreenSeesACallKeptInMemory() =
+        runBlocking {
+            full = true
+            val id = press()
+            assertEquals(listOf(id), calls.observe().first().map { it.id })
         }
 }
