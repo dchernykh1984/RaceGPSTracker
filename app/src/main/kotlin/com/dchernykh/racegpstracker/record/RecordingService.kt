@@ -110,35 +110,39 @@ class RecordingService : LifecycleService() {
             }
             val next = listOfNotNull(app.sender.tick(), app.help.tick()).minOrNull()
             val calling = app.calls.unreceived()
-            if (!calling && wake.isHeld) wake.release()
-            when (val then = Passes.then(next, SystemClock.elapsedRealtime(), fed, recording, listens)) {
-                Passes.Then.Stop -> {
-                    ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-                    stopSelf()
-                }
-                is Passes.Then.Alarm -> wait(then.at, calling)
-                Passes.Then.Fixes -> Unit
-            }
+            val then = Passes.then(next, SystemClock.elapsedRealtime(), fed, recording, listens)
+            if (then != Passes.Then.AtOnce && !calling && wake.isHeld) wake.release()
+            follow(then, calling)
         }
     }
 
     /**
-     * The next pass: by an alarm allowed while idle, set again only when it moves, and while a call's
-     * lock holds by a delay too.
+     * After a pass: the service ends, the next pass at once, or by an alarm allowed while idle -- set
+     * again only when it moves, and while a call's lock holds by a delay too --, or by the fixes.
      */
-    private fun wait(
-        next: Long,
+    private fun follow(
+        then: Passes.Then,
         awake: Boolean,
     ) {
-        if (next != alarmAt) SendAlarm.at(this, next)
-        alarmAt = next
-        waker?.cancel()
-        if (awake) {
-            waker =
-                lifecycleScope.launch {
-                    delay(next - SystemClock.elapsedRealtime())
-                    ticks.trySend(Unit)
+        when (then) {
+            Passes.Then.Stop -> {
+                ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+                stopSelf()
+            }
+            Passes.Then.AtOnce -> ticks.trySend(Unit)
+            is Passes.Then.Alarm -> {
+                if (then.at != alarmAt) SendAlarm.at(this, then.at)
+                alarmAt = then.at
+                waker?.cancel()
+                if (awake) {
+                    waker =
+                        lifecycleScope.launch {
+                            delay(then.at - SystemClock.elapsedRealtime())
+                            ticks.trySend(Unit)
+                        }
                 }
+            }
+            Passes.Then.Fixes -> Unit
         }
     }
 

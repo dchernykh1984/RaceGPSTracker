@@ -16,6 +16,9 @@ object Passes {
         /** The fixes bring the next pass. */
         data object Fixes : Then
 
+        /** Due already -- pieces wait and the site answered --: the next pass at once, the lock held (R4). */
+        data object AtOnce : Then
+
         /** An alarm allowed while idle at this elapsed-realtime moment. */
         data class Alarm(
             val at: Long,
@@ -31,6 +34,7 @@ object Passes {
     ): Then {
         val due = listOfNotNull(next, if (recording && !fed) now + MINUTE_MS else null).minOrNull()
         return when {
+            due != null && due <= now -> Then.AtOnce
             due != null -> Then.Alarm(due)
             listens -> Then.Fixes
             else -> Then.Stop

@@ -37,4 +37,11 @@ class PassesTest {
             Passes.then(now + 60_000, now, fed = false, recording = false, listens = false),
         )
     }
+
+    @Test
+    fun aBacklogGoesAsABurstNotAPassAnAlarm() {
+        // An answer that says more pieces wait puts the pace at now: in Doze an alarm comes once in minutes.
+        assertEquals(Passes.Then.AtOnce, Passes.then(now, now, fed = false, recording = false, listens = false))
+        assertEquals(Passes.Then.AtOnce, Passes.then(now - 5, now, fed = false, recording = false, listens = false))
+    }
 }
