@@ -32,6 +32,7 @@ class HelpSenderTest {
     private lateinit var help: HelpSender
     private var elapsed = 10 * 60_000L
     private var clock = 1_797_236_400_000L
+    private var boot: Int? = null
     private val sent = mutableListOf<JSONObject>()
     private var reply = Reply.NONE
     private var full = false
@@ -57,7 +58,7 @@ class HelpSenderTest {
         db = TrackerDatabase.open(ApplicationProvider.getApplicationContext<Context>(), name = null)
         val exchanges = Exchanges(db, Cutter(db) { "a1b2c3d4e5f6" })
         calls =
-            HelpCalls(db, { elapsed }, { clock }) { call ->
+            HelpCalls(db, { elapsed }, { clock }, boot = { boot }) { call ->
                 if (full) throw SQLiteFullException("database or disk is full")
                 db.help().put(call)
             }
@@ -376,6 +377,18 @@ class HelpSenderTest {
             assertTrue(calls.wantsFix()) // five minutes older than the press by its own time: the satellites stay on
             assertTrue(calls.fix(fix(elapsed))) // the new boot's first fix: fresh, sent at once
             assertFalse(calls.wantsFix())
+        }
+
+    @Test
+    fun aNewBootUpLongerThanTheOldOneWasAtThePressStillJudgesByTheFixesOwnTime() =
+        runBlocking {
+            boot = 1
+            press()
+            boot = 2
+            elapsed += 50 * HelpCalls.MINUTE_MS // the new boot up an hour, the old one ten minutes at the press
+            val early = fix(HelpCalls.MINUTE_MS).copy(time = clock + 30 * HelpCalls.MINUTE_MS) // after the press
+            assertTrue(calls.fix(early))
+            assertFalse(calls.wantsFix()) // the satellites let go
         }
 
     @Test

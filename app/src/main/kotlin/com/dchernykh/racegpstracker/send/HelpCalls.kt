@@ -35,6 +35,8 @@ class HelpCalls(
     /** Elapsed realtime and the clock set right, the sender's too. */
     val elapsed: () -> Long,
     val clock: () -> Long,
+    /** The phone's boots so far, null where Android does not say them. */
+    private val boot: () -> Int? = { null },
     /** A call written to Room: the storage full throws, as the phone's own does. */
     private val put: suspend (HelpCall) -> Unit = { db.help().put(it) },
 ) {
@@ -57,6 +59,7 @@ class HelpCalls(
                 rideId = ride.id,
                 t = t,
                 pressedElapsed = pressed,
+                pressedBoot = boot(),
                 lat = place?.lat,
                 lon = place?.lon,
                 placeT = place?.t,
@@ -110,8 +113,8 @@ class HelpCalls(
         for ((open, _) in open()) {
             update(open.id) { call ->
                 if ((call.placeT ?: 0) > place.t) return@update call
-                val was = fresh(call, call.placeT, call.placeElapsed, elapsed())
-                if (!was && fresh(call, place.t, place.elapsed, elapsed())) {
+                val was = fresh(call, call.placeT, call.placeElapsed, elapsed(), boot())
+                if (!was && fresh(call, place.t, place.elapsed, elapsed(), boot())) {
                     soon += call.id
                     now = true
                 }
@@ -123,7 +126,7 @@ class HelpCalls(
 
     /** A call waits for a fix under a minute old at its press: the service listens until one comes. */
     suspend fun wantsFix(): Boolean =
-        open().any { (call, _) -> !fresh(call, call.placeT, call.placeElapsed, elapsed()) }
+        open().any { (call, _) -> !fresh(call, call.placeT, call.placeElapsed, elapsed(), boot()) }
 
     /** A call the site has not yet said `received` of: the service holds its wake lock meanwhile. */
     suspend fun unreceived(): Boolean =
@@ -182,17 +185,30 @@ class HelpCalls(
 
         /**
          * Under a minute old at the press: by elapsed realtime, or -- the phone restarted since, its
-         * elapsed realtime begun again -- by the fix's own time against the press's.
+         * elapsed realtime begun again -- by the fix's own time against the press's. A restart is the
+         * boots' count when Android gives it; else elapsed realtime behind the press's, which a new boot
+         * up longer than the old one was at the press no longer shows.
          */
         fun fresh(
             call: HelpCall,
             placeT: Long?,
             placeElapsed: Long?,
             elapsedNow: Long,
-        ) = if (call.pressedElapsed > elapsedNow) {
-            placeT != null && placeT >= call.t - MINUTE_MS
-        } else {
-            placeElapsed != null && placeElapsed >= call.pressedElapsed - MINUTE_MS
+            bootNow: Int?,
+        ): Boolean {
+            val restarted =
+                if (call.pressedBoot != null &&
+                    bootNow != null
+                ) {
+                    bootNow != call.pressedBoot
+                } else {
+                    call.pressedElapsed > elapsedNow
+                }
+            return if (restarted) {
+                placeT != null && placeT >= call.t - MINUTE_MS
+            } else {
+                placeElapsed != null && placeElapsed >= call.pressedElapsed - MINUTE_MS
+            }
         }
 
         /** A call's own id: 16 hex digits, random. */
