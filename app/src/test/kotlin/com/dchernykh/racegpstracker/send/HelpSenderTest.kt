@@ -392,6 +392,18 @@ class HelpSenderTest {
         }
 
     @Test
+    fun aTryBeforeARestartCountsAsNoneThoughTheNewBootIsUpLonger() =
+        runBlocking {
+            boot = 1
+            press()
+            help.tick()
+            boot = 2
+            elapsed += 30_000 // the new boot up longer than the old one was at the try
+            help.tick()
+            assertEquals(2, sent.size) // at once, not a minute after the old boot's try
+        }
+
+    @Test
     fun aRestartIsSeenByEitherSignTheBootsOrElapsedRealtimeBehind() {
         assertTrue(HelpCalls.restarted(then = 1, now = 2, elapsedThen = 1_000, elapsedNow = 9_000))
         // A ROM keeping no count, or the press reading it before the boot raised it: elapsed realtime behind.

@@ -27,6 +27,7 @@ class HelpSender(
     private val lock = Mutex()
     private val elapsed = calls.elapsed
     private val clock = calls.clock
+    private val boot = calls.boot
 
     /** Each call that is due sent once; the moment the earliest next one is, or null when none is left. */
     suspend fun tick(network: Network? = null): Long? =
@@ -72,7 +73,7 @@ class HelpSender(
     ): HelpCall {
         calls.soon -= before.id
         // The call as it is now: a calling off made since the pass began goes with this request.
-        val call = calls.update(before.id) { it.copy(lastTryAt = elapsed()) } ?: return before
+        val call = calls.update(before.id) { it.copy(lastTryAt = elapsed(), lastTryBoot = boot()) } ?: return before
         val body =
             JSONObject()
                 .put("v", 1)
@@ -108,7 +109,8 @@ class HelpSender(
     ): Long = if (call.id in calls.soon) elapsed() else lastTry(call)?.let { it + pause(call, ride) } ?: elapsed()
 
     /** A try before the phone's restart counts as none: elapsed realtime starts again from zero. */
-    private fun lastTry(call: HelpCall): Long? = call.lastTryAt?.takeIf { it <= elapsed() }
+    private fun lastTry(call: HelpCall): Long? =
+        call.lastTryAt?.takeUnless { HelpCalls.restarted(call.lastTryBoot, boot(), it, elapsed()) }
 
     companion object {
         const val FIVE_MINUTES_MS = 5 * 60_000L
