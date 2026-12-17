@@ -316,4 +316,42 @@ class HelpSenderTest {
             val id = press()
             assertEquals(listOf(id), calls.observe().first().map { it.id })
         }
+
+    @Test
+    fun aTryBeforeThePhonesRestartCountsAsNone() =
+        runBlocking {
+            val id = press()
+            help.tick()
+            calls.update(id) { it.copy(lastTryAt = elapsed + 10 * 60 * HelpCalls.MINUTE_MS) } // the old boot's clock
+            help.tick()
+            assertEquals(2, sent.size) // due at once, not in ten hours
+        }
+
+    @Test
+    fun afterThePhonesRestartEveryFixIsNewerThanThePress() =
+        runBlocking {
+            val rideId = db.rides().insert(ride(state = RideState.RECORDING).copy(agreed = true))
+            calls.press(db.rides().get(rideId)!!, clock, pressed = elapsed + 5 * 60 * HelpCalls.MINUTE_MS, place = null)
+            assertTrue(calls.wantsFix())
+            assertTrue(calls.fix(fix(elapsed))) // the new boot's fix: fresh, sent at once
+            assertFalse(calls.wantsFix())
+        }
+
+    @Test
+    fun aCallRateLimitedOrRefusedKeepsItsMinuteAndHoldsNoPiece() =
+        runBlocking {
+            press()
+            reply = Reply(429, "")
+            assertEquals(elapsed + HelpCalls.MINUTE_MS, help.tick()) // never the track's growing pause
+            elapsed += HelpCalls.MINUTE_MS
+            reply = Reply(400, "{}")
+            help.tick()
+            assertNull(
+                db
+                    .rides()
+                    .all()
+                    .single()
+                    .blocked,
+            ) // a call's own 400 holds no piece
+        }
 }

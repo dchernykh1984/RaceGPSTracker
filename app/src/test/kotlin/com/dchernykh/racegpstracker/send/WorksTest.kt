@@ -40,4 +40,14 @@ class WorksTest {
         val infos = WorkManager.getInstance(context).getWorkInfosForUniqueWork(SendAfterRide.NAME).get()
         assertEquals(2, infos.size) // appended, never replacing a run that may be sending
     }
+
+    @Test
+    fun aCallPressedOrCalledOffGoesAtOnceInPlaceOfItsWaitingLink() {
+        HelpWork.enqueue(context, "c0ffee01", HelpSender.FIVE_MINUTES_MS)
+        HelpWork.now(context, "c0ffee01")
+        val infos = WorkManager.getInstance(context).getWorkInfosForUniqueWork("help-c0ffee01").get()
+        val waiting = infos.filter { it.state == WorkInfo.State.ENQUEUED }
+        assertEquals(1, waiting.size)
+        assertEquals(0L, waiting.single().initialDelayMillis)
+    }
 }
