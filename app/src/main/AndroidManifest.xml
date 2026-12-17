@@ -44,11 +44,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <!-- The site's own address that brings a code (R6): the event page's button, another
-                 phone's address, the sign-in's return. The site serves assetlinks.json for it. -->
+                 phone's address, the sign-in's return. The site serves assetlinks.json for it. Its
+                 page's intent link says https even for a debug build's plain-http test site. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
                 <data
                     android:scheme="${siteScheme}"
                     android:host="${siteHost}"
