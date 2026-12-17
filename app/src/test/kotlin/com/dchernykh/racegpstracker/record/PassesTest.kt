@@ -7,17 +7,17 @@ class PassesTest {
     private val now = 1_000_000L
 
     @Test
-    fun aRideRecordingWithNoFixComingIsLookedAtByTheAlarmEveryMinuteAtLeast() {
+    fun aRideRecordingWithNoFixComingIsLookedAtEveryMinute() {
         // A restart on Android 11 and later: the ride records in Room, the service only sends.
-        assertEquals(
-            Passes.Then.Alarm(now + 15_000),
-            Passes.then(now + 15_000, now, fed = false, recording = true, listens = true),
-        )
-        // Nothing of it to send -- its key gone --: its end is still looked at every minute (R2).
-        assertEquals(
-            Passes.Then.Alarm(now + Passes.MINUTE_MS),
-            Passes.then(null, now, fed = false, recording = true, listens = true),
-        )
+        val minute = Passes.Then.Alarm(now + Passes.MINUTE_MS)
+        // Nothing new to say: no new place.
+        assertEquals(minute, Passes.then(now + 15_000, now, fed = false, recording = true, listens = true))
+        // Its end looked at even while a failure's pause runs.
+        assertEquals(minute, Passes.then(now + 300_000, now, fed = false, recording = true, listens = true))
+        // Its key gone, nothing of it to send.
+        assertEquals(minute, Passes.then(null, now, fed = false, recording = true, listens = true))
+        // A backlog's burst goes at once.
+        assertEquals(Passes.Then.AtOnce, Passes.then(now, now, fed = false, recording = true, listens = true))
     }
 
     @Test

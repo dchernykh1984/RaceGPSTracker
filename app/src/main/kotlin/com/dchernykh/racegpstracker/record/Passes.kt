@@ -45,7 +45,10 @@ object Passes {
         recording: Boolean,
         listens: Boolean,
     ): Then {
-        val due = listOfNotNull(next, if (recording && !fed) now + MINUTE_MS else null).minOrNull()
+        // A ride that records with no fix coming has nothing new to say: a pass each minute looks at its end
+        // and sends what waits; a pass due already -- a backlog's burst, a call pressed -- goes at once.
+        val idle = recording && !fed
+        val due = if (idle && (next == null || next > now)) now + MINUTE_MS else next
         return when {
             due != null && due <= now -> Then.AtOnce
             due != null -> Then.Alarm(due)
