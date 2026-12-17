@@ -18,7 +18,10 @@ import java.io.IOException
  * The ride's file in the shared Downloads through MediaStore (Android 10 and later, R5): inserted
  * without `IS_PENDING`, so a cable sees it while the ride goes on, and appended in place -- kept open
  * between its listings, since MediaProvider scans a file each time a descriptor that wrote it closes.
- * Its callers hold one lock ([RideFiles]).
+ * Its callers hold one lock ([RideFiles]). The price: a file deleted from the folder mid-ride takes up to
+ * a minute's lines more before the listing closes it and the next line opens a new one -- Room keeps them
+ * all --, and with no fix coming the last minute's lines are seen over a cable only at the next listing
+ * or the end.
  */
 @RequiresApi(Build.VERSION_CODES.Q)
 class DownloadsStore(
