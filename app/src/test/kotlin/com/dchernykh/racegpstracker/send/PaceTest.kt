@@ -88,4 +88,15 @@ class PaceTest {
         pace.skip(now = 300, recording = false)
         assertEquals(60_300, pace.nextAt)
     }
+
+    @Test
+    fun aBurstCutShortByAFailureOrAnOrdinaryLinkOpensTheNextWithThePositionAlone() {
+        val pace = Pace()
+        pace.after(more, now = 0, tookMs = 0, recording = true, constrained = true)
+        pace.after(Outcome.Failed, now = 0, tookMs = 0, recording = true, constrained = true)
+        assertTrue(pace.opensBurst(constrained = true))
+        pace.after(more, now = 0, tookMs = 0, recording = true, constrained = true)
+        pace.after(more, now = 0, tookMs = 0, recording = true, constrained = false) // the link ordinary a while
+        assertTrue(pace.opensBurst(constrained = true))
+    }
 }

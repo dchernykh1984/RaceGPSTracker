@@ -36,6 +36,8 @@ class Pace {
         recording: Boolean,
         constrained: Boolean,
     ) {
+        // A burst ends with any answer but one that has more to send on a constrained link: the next opens anew.
+        if (outcome !is Outcome.Answered || !constrained) burst = 0
         nextAt =
             when (outcome) {
                 is Outcome.Answered -> now + answered(outcome, tookMs, recording, constrained, now)
