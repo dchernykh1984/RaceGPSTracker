@@ -7,6 +7,7 @@ import com.dchernykh.racegpstracker.data.Rides
 import com.dchernykh.racegpstracker.data.Settings
 import com.dchernykh.racegpstracker.data.TrackerDatabase
 import com.dchernykh.racegpstracker.file.RideFiles
+import java.util.concurrent.ConcurrentHashMap
 
 /** What became of a fix (R2). */
 sealed interface Taken {
@@ -42,8 +43,11 @@ class Recorder(
     private val clock: () -> Long = System::currentTimeMillis,
     private val elapsed: () -> Long = SystemClock::elapsedRealtime,
 ) {
-    /** Each ride's last fix in this process: none -- the service's start, a break asked -- is a break. */
-    private val lastFixMs = mutableMapOf<Long, Long>()
+    /**
+     * Each ride's last fix in this process: none -- the service's start, a break asked -- is a break. Taken
+     * on the main thread, cleared from the senders' loop too: a map for both.
+     */
+    private val lastFixMs = ConcurrentHashMap<Long, Long>()
 
     /** Every ride's next position comes after a break: Start again, the location turned back on. */
     fun breakNext() {
