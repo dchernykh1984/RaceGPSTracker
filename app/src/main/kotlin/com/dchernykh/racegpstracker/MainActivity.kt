@@ -37,6 +37,9 @@ class MainActivity : ComponentActivity() {
     private val app by lazy { TrackerApp.of(this) }
     private val shown = mutableStateOf(Shown())
     private var starting: Long? = null
+
+    /** The agreement asked by Start: the rider's word starts the ride too. */
+    private var startAgreed = false
     private val permissions =
         registerForActivityResult(RequestMultiplePermissions()) {
             refresh()
@@ -133,6 +136,7 @@ class MainActivity : ComponentActivity() {
             when (val opened = app.signIns.open(link)) {
                 is Opened.Ride -> {
                     note(R.string.signed_in)
+                    startAgreed = false
                     if (opened.agree) shown.value = shown.value.copy(agreeing = app.db.rides().get(opened.rideId))
                     // The first key taken: the setting that would stop the app in the background (R2).
                     if (Warning.BATTERY in SystemSettings.warnings(this@MainActivity)) actions.fix(Warning.BATTERY)
@@ -160,6 +164,7 @@ class MainActivity : ComponentActivity() {
             /** Start: the agreement first, then the location (and notifications) asked, then the ride (R2). */
             override fun start(ride: Ride) {
                 if (!ride.agreed) {
+                    startAgreed = true
                     shown.value = shown.value.copy(agreeing = ride)
                     return
                 }
@@ -185,8 +190,13 @@ class MainActivity : ComponentActivity() {
                 yes: Boolean,
             ) {
                 shown.value = shown.value.copy(agreeing = null)
+                val andStart = startAgreed
+                startAgreed = false
                 if (!yes) return
-                lifecycleScope.launch { app.db.rides().agree(ride.id) }
+                lifecycleScope.launch {
+                    app.db.rides().agree(ride.id)
+                    if (andStart) start(ride.copy(agreed = true))
+                }
             }
 
             override fun help() {
