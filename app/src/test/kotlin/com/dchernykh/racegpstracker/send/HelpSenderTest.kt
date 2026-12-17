@@ -1,6 +1,7 @@
 package com.dchernykh.racegpstracker.send
 
 import android.content.Context
+import android.database.sqlite.SQLiteFullException
 import android.net.Network
 import androidx.test.core.app.ApplicationProvider
 import com.dchernykh.racegpstracker.data.Blocked
@@ -32,6 +33,7 @@ class HelpSenderTest {
     private var clock = 1_797_236_400_000L
     private val sent = mutableListOf<JSONObject>()
     private var reply = Reply.NONE
+    private var full = false
 
     private val link =
         object : LinkSource {
@@ -53,7 +55,11 @@ class HelpSenderTest {
     fun setUp() {
         db = TrackerDatabase.open(ApplicationProvider.getApplicationContext<Context>(), name = null)
         val exchanges = Exchanges(db, Cutter(db) { "a1b2c3d4e5f6" })
-        calls = HelpCalls(db, { elapsed }, { clock })
+        calls =
+            HelpCalls(db, { elapsed }, { clock }) { call ->
+                if (full) throw SQLiteFullException("database or disk is full")
+                db.help().put(call)
+            }
         help =
             HelpSender(
                 db,
@@ -234,4 +240,30 @@ class HelpSenderTest {
         assertEquals(1L, HelpCalls.keyRide(listOf(old, gone), "2026-12-20", clock)?.id)
         assertNull(HelpCalls.keyRide(listOf(gone, unagreed), "2026-12-20", clock))
     }
+
+    @Test
+    fun aCallKeptInRoomBeforeTheStorageFilledIsOneCallAndKeepsItsPace() =
+        runBlocking {
+            val id = press()
+            full = true // the storage filled after the press
+            reply = site()
+            help.tick() // the try's moment and the site's answer go to memory now
+            assertEquals(1, calls.open().size)
+            assertEquals(
+                id,
+                calls
+                    .open()
+                    .single()
+                    .first.id,
+            )
+            assertTrue(
+                calls
+                    .open()
+                    .single()
+                    .first.received,
+            )
+            help.tick()
+            help.tick()
+            assertEquals(1, sent.size) // received: the next in five minutes, not at every pass
+        }
 }

@@ -29,6 +29,8 @@ class HelpCalls(
     /** Elapsed realtime and the clock set right, the sender's too. */
     val elapsed: () -> Long,
     val clock: () -> Long,
+    /** A call written to Room: the storage full throws, as the phone's own does. */
+    private val put: suspend (HelpCall) -> Unit = { db.help().put(it) },
 ) {
     private val unsaved = ConcurrentHashMap<String, HelpCall>()
 
@@ -64,9 +66,12 @@ class HelpCalls(
         soon += id
     }
 
+    /** Every call as kept: Room's, each replaced by its newer copy in memory once the storage filled. */
+    private suspend fun all(): Collection<HelpCall> = (db.help().all().associateBy { it.id } + unsaved).values
+
     /** The calls still to send, with the rides whose keys carry them. */
     suspend fun open(): List<Pair<HelpCall, Ride>> =
-        (db.help().all() + unsaved.values).mapNotNull { call ->
+        all().mapNotNull { call ->
             db.rides().get(call.rideId)?.let { ride -> (call to ride).takeUnless { settled(call, ride, clock()) } }
         }
 
@@ -108,7 +113,7 @@ class HelpCalls(
             return false
         }
         return try {
-            db.help().put(call)
+            put(call)
             true
         } catch (full: SQLiteFullException) {
             unsaved[call.id] = call
