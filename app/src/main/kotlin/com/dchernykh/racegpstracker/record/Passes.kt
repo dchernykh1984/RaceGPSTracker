@@ -25,6 +25,19 @@ object Passes {
         ) : Then
     }
 
+    /** Free space the recording needs to go on after the storage was full. */
+    const val ROOM_BYTES = 10L * 1024 * 1024
+
+    /**
+     * The recording stopped by a full storage is tried again once the phone has room, at most once a
+     * minute (R2: the backlog waits for room) -- a full storage stays full no notice more often.
+     */
+    fun tryRoomAgain(
+        fullAt: Long,
+        now: Long,
+        freeBytes: Long,
+    ): Boolean = now - fullAt >= MINUTE_MS && freeBytes >= ROOM_BYTES
+
     fun then(
         next: Long?,
         now: Long,
