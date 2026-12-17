@@ -307,6 +307,20 @@ class ExchangesTest {
         }
 
     @Test
+    fun theWordFinishedABusySiteDidNotTakeWaitsItsPace() =
+        runBlocking {
+            exchanges.apply(rideId, exchanges.next(ride(), true, 0, false)!!, answer(), now = 1)
+            Rides.end(db, rideId, now = 2)
+            exchanges.next(ride(), true, 3, false)!! // settles the last number
+            val finished = exchanges.next(ride(), true, 4, false)!!
+            assertEquals(0, finished.finished)
+            assertEquals(
+                Outcome.Answered(more = false, eventLater = false), // not at once again: a minute after
+                exchanges.apply(rideId, finished, answer(), now = 5), // the site's lock timed out: finished false
+            )
+        }
+
+    @Test
     fun aRequestWithAReplacedKeyIsSentAgainWithTheNew() =
         runBlocking {
             val old = exchanges.next(ride(), true, 0, false)!!
