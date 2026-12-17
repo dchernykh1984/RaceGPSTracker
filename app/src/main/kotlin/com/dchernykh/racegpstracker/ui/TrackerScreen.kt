@@ -75,6 +75,8 @@ enum class Warning(
     LOCATION(R.string.warn_location, R.string.allow),
     PRECISE(R.string.warn_precise, R.string.allow),
     STORAGE(R.string.warn_storage, R.string.allow),
+    LOCATION_OFF(R.string.location_off),
+    STORAGE_FULL(R.string.storage_full),
     NOTIFICATIONS(R.string.warn_notifications),
     BATTERY(R.string.warn_battery),
     RESTRICTED(R.string.warn_restricted),

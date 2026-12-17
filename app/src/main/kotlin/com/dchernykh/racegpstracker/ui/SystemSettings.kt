@@ -8,6 +8,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -48,6 +49,13 @@ object SystemSettings {
             ) {
                 add(Warning.STORAGE)
             }
+            val location = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            if (RecordingService.locationPermitted(context) &&
+                !location.isProviderEnabled(LocationManager.GPS_PROVIDER)
+            ) {
+                add(Warning.LOCATION_OFF)
+            }
+            if (RecordingService.storageFull) add(Warning.STORAGE_FULL)
             if (!notificationsOn(context)) add(Warning.NOTIFICATIONS)
             val power = context.getSystemService(Context.POWER_SERVICE) as PowerManager
             if (!power.isIgnoringBatteryOptimizations(context.packageName)) add(Warning.BATTERY)
@@ -67,6 +75,8 @@ object SystemSettings {
         val intent =
             when (warning) {
                 Warning.BATTERY -> Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, own)
+                Warning.LOCATION_OFF -> Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                Warning.STORAGE_FULL -> Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
                 Warning.NOTIFICATIONS ->
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
