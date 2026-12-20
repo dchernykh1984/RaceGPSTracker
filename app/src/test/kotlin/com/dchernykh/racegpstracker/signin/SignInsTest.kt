@@ -394,6 +394,13 @@ class SignInsTest {
         }
 
     @Test
+    fun aLinksAnswerOffTheContractIsNoAnswerNotTheAppsEnd() =
+        runBlocking {
+            server.enqueue(MockResponse(code = 200, body = "{}"))
+            assertEquals(Opened.NoAnswer, signIns.open(link("code=c1")))
+        }
+
+    @Test
     fun aRefusedCodeAndNoAnswerAreToldApart() =
         runBlocking {
             server.enqueue(MockResponse(code = 400, body = """{"detail": "used"}"""))
