@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
         val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (savedInstanceState == null && !fromHistory) open(intent)
         watch()
+        shown.value = shown.value.copy(account = app.settings.account?.name) // the first frame knows it too
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
@@ -173,10 +174,13 @@ class MainActivity : ComponentActivity() {
      * 2026-12-20): the one the site picks taken by itself, the others offered where it picks none.
      */
     private fun refreshEntries() {
-        if (app.settings.account == null) {
+        val account = app.settings.account
+        if (account == null) {
             shown.value = shown.value.copy(account = null, choices = emptyList())
             return
         }
+        // signed in is said at once, before the site answers: "Sign in" showed till then, and a tap began another
+        shown.value = shown.value.copy(account = account.name)
         lifecycleScope.launch {
             when (val listed = app.accounts.entries()) {
                 is Listed.Got -> {
