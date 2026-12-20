@@ -162,8 +162,11 @@ reads it as that rider's track.
   what real use shows"): the event's page has a button "Record with the tracker" -- on the rider's own phone,
   signed in to the site, one tap opens the app tied to that event; for another phone the page gives the same
   address, which the rider sends to that phone (a messenger) and opens there -- and, once the site draws one (the
-  maintainer's decision on its QR library), a code the app scans; and the app has a "Sign in" that opens the
-  site's sign-in, then the rider's events. Nothing is typed but the site's own sign-in.
+  maintainer's decision on its QR library), a code the app scans; and the app has a "Sign in" that signs in to the
+  rider's account on the site, with entries or none (the maintainer, 2026-12-20): the app then lists the rider's
+  entries in events with timing by tracks itself, takes the nearest by itself -- the one whose window is open now,
+  else the one opening first -- and offers the rest to choose where the site picks none; "Sign out" ends it, the
+  rides staying. Nothing is typed but the site's own sign-in.
 - **FR-002**: Before the first ride of an event the app MUST say who will see where the rider is and take the
   rider's agreement; without it nothing is sent.
 - **FR-003**: Recording MUST go on with the screen off, in a pocket, through other apps, shown by an ongoing
