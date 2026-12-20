@@ -9,6 +9,8 @@ import com.dchernykh.racegpstracker.data.TrackerDatabase
 import com.dchernykh.racegpstracker.data.ride
 import com.dchernykh.racegpstracker.net.TrackerClient
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
@@ -293,6 +295,45 @@ class SignInsTest {
             server.enqueue(MockResponse(code = 200, body = "{}"))
             assertEquals(Opened.NoAnswer, accounts.take(entry(9999)))
             assertEquals("t-1", settings.account?.token)
+        }
+
+    @Test
+    fun aPickWhoseKeyDidNotComeIsNotNoEntries() =
+        runBlocking {
+            settings.account =
+                com.dchernykh.racegpstracker.data
+                    .Account("t-1", "Ivan")
+            server.enqueue(listed(5678, 5678, 9999))
+            server.enqueue(MockResponse(code = 503, body = ""))
+            assertEquals(Listed.NoAnswer, accounts.entries()) // said as no answer, not as no entries
+            server.enqueue(listed(5678, 5678, 9999))
+            server.enqueue(MockResponse(code = 409, body = "{}"))
+            assertEquals(listOf(9999L), (accounts.entries() as Listed.Got).choices.map { it.entryId }) // the rest
+            server.enqueue(listed(5678, 5678))
+            server.enqueue(MockResponse(code = 401, body = ""))
+            assertEquals(Listed.SignedOut, accounts.entries())
+        }
+
+    @Test
+    fun twoKeysAskedAtOnceForOneEntryGoOneAtATime() =
+        runBlocking {
+            settings.account =
+                com.dchernykh.racegpstracker.data
+                    .Account("t-1", "Ivan")
+            server.dispatcher =
+                object : mockwebserver3.Dispatcher() {
+                    override fun dispatch(request: RecordedRequest): MockResponse {
+                        Thread.sleep(300) // a slow link: the second ask comes while the first is on its way
+                        return key(entry = 9999)
+                    }
+                }
+            val both =
+                listOf(
+                    async(Dispatchers.IO) { accounts.take(entry(9999)) },
+                    async(Dispatchers.IO) { accounts.take(entry(9999)) },
+                ).awaitAll()
+            assertEquals(1, server.requestCount)
+            assertTrue(both.any { it is Opened.Ride } && both.contains(Opened.Here))
         }
 
     @Test

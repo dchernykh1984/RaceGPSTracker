@@ -77,10 +77,18 @@ class Accounts(
         answer: JSONObject,
     ): Listed {
         val here = entries.filter { onThisPhone(it) }.map { it.entryId }.toSet()
+        val offered = entries.filter { it.entryId !in here }
         val pick = if (answer.isNull("pick")) null else entries.firstOrNull { it.entryId == answer.optLong("pick") }
-        if (pick == null) return Listed.Got(entries.filter { it.entryId !in here }, null)
-        val picked = if (pick.entryId in here) null else take(pick) as? Opened.Ride
-        return Listed.Got(emptyList(), picked)
+        if (pick == null) return Listed.Got(offered, null)
+        // a pick whose key did not come is not "no entries": no answer is said as such, a 401 signs out, and an
+        // entry refused leaves the rest to choose (review)
+        return when (val taken = if (pick.entryId in here) Opened.Here else take(pick)) {
+            is Opened.Ride -> Listed.Got(emptyList(), taken)
+            Opened.Here -> Listed.Got(emptyList(), null)
+            Opened.NoAnswer -> Listed.NoAnswer
+            Opened.SignedOut -> Listed.SignedOut
+            else -> Listed.Got(offered.filter { it.entryId != pick.entryId }, null)
+        }
     }
 
     /** A ride of the entry with a key that still works: taken already. */
