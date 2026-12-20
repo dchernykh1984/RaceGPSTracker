@@ -1,5 +1,6 @@
 package com.dchernykh.racegpstracker.signin
 
+import com.dchernykh.racegpstracker.data.Account
 import com.dchernykh.racegpstracker.data.Blocked
 import com.dchernykh.racegpstracker.data.Settings
 import com.dchernykh.racegpstracker.data.TrackerDatabase
@@ -57,10 +58,8 @@ class Accounts(
             val reply = client.entries(account.token)
             val answer = reply.json()
             when {
-                reply.status == HttpURLConnection.HTTP_UNAUTHORIZED -> {
-                    settings.account = null
-                    Listed.SignedOut
-                }
+                reply.status == HttpURLConnection.HTTP_UNAUTHORIZED ->
+                    if (forget(account)) Listed.SignedOut else Listed.NoAnswer
                 !reply.ok || answer == null -> Listed.NoAnswer
                 else -> listed(answer)
             }
@@ -102,7 +101,7 @@ class Accounts(
             when {
                 reply.ok && answer != null -> Opened.Ride(keeper.keep(answer), agree = !keeper.agreed(answer))
                 reply.status == HttpURLConnection.HTTP_UNAUTHORIZED -> {
-                    settings.account = null
+                    forget(account)
                     Opened.Refused
                 }
                 reply.status == 0 || reply.status >= SERVER_ERRORS -> Opened.NoAnswer
@@ -118,6 +117,17 @@ class Accounts(
             client.signOut(account.token)
         }
     }
+
+    /**
+     * Signed out for a token the site no longer knows -- unless a new sign-in replaced it while the request was on
+     * its way: that one's token is not this one, and stays (review). True when it signed out.
+     */
+    private fun forget(account: Account): Boolean =
+        synchronized(settings) {
+            val same = settings.account?.token == account.token
+            if (same) settings.account = null
+            same
+        }
 
     private companion object {
         const val SERVER_ERRORS = 500
