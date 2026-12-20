@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.dchernykh.racegpstracker.data.Blocked
 import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.data.TrackerDatabase
+import kotlinx.coroutines.sync.Mutex
 import org.json.JSONObject
 
 /** A key the site gave -- for a link's code or for one of the account's entries -- kept with its ride (R3). */
@@ -46,5 +47,10 @@ class Keeper(
         } else {
             unblocked.id.also { db.rides().update(unblocked) }
         }
+    }
+
+    companion object {
+        /** One key taken at a time, by a link or by the account: the site keeps only the newest for an entry. */
+        val taking = Mutex()
     }
 }

@@ -22,6 +22,8 @@
     <string name="choose_event">Выберите мероприятие для записи:</string>
     <string name="no_entries">У вас нет заявок на мероприятия с хронометражем по трекам. Зарегистрируйтесь на такое мероприятие на сайте — оно появится здесь само.</string>
     <string name="entry_refused">По этой заявке запись больше невозможна: проверьте её на сайте.</string>
+    <string name="site_no_answer">Сайт не ответил: попробуйте снова, когда будет связь.</string>
+    <string name="account_taken_back">Этот телефон вышел из вашего аккаунта на сайте: войдите снова.</string>
     <string name="agree_title">Кто увидит, где вы</string>
     <string name="agree">Согласиться</string>
     <string name="not_now">Не сейчас</string>

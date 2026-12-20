@@ -23,6 +23,8 @@
     <string name="choose_event">Choose the event to record:</string>
     <string name="no_entries">You have no entries in events with timing by tracks. Register for one on the site: it shows up here by itself.</string>
     <string name="entry_refused">This entry can no longer record: check it on the site.</string>
+    <string name="site_no_answer">The site did not answer: try again when there is a connection.</string>
+    <string name="account_taken_back">This phone was signed out of your account on the site: sign in again.</string>
     <string name="agree_title">Who will see where you are</string>
     <string name="agree">Agree</string>
     <string name="not_now">Not now</string>

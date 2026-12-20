@@ -102,7 +102,12 @@ data class Shown(
     val account: String? = null,
     /** The account's entries to choose from, where the site picked none. */
     val choices: List<Entry> = emptyList(),
+    /** How the site last answered for the account's entries. */
+    val entries: Answer = Answer.WAITING,
 )
+
+/** The site's answer for the account's entries: none asked yet or on its way, none came, or one came. */
+enum class Answer { WAITING, NONE, GOT }
 
 /** The app's one screen: the rides, what the system would stop, the call for help (FR-013 .. FR-015, FR-020). */
 @Composable
@@ -133,7 +138,12 @@ fun TrackerScreen(
         shown.rides.forEach { RideCard(it, shown.counts[it.id], shown.now, language, actions) }
         Choices(shown.choices, language, actions)
         if (shown.rides.isEmpty() && shown.choices.isEmpty()) {
-            Text(stringResource(if (shown.account == null) R.string.no_rides else R.string.no_entries))
+            // signed in, "no entries" only once the site said so: offline it is not (review)
+            when {
+                shown.account == null -> Text(stringResource(R.string.no_rides))
+                shown.entries == Answer.GOT -> Text(stringResource(R.string.no_entries))
+                shown.entries == Answer.NONE -> Text(stringResource(R.string.site_no_answer))
+            }
         }
         AccountPart(shown.account, actions)
         HelpPart(shown.calls, shown.rides, shown.now, actions)

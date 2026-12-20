@@ -234,11 +234,65 @@ class SignInsTest {
                 com.dchernykh.racegpstracker.data
                     .Account("t-1", "Ivan")
             server.enqueue(key(entry = 9999))
-            assertTrue(accounts.take(9999) is Opened.Ride)
+            assertTrue(accounts.take(entry(9999)) is Opened.Ride)
             assertEquals("key-1", db.rides().byEntry(1234, 9999)?.key)
             server.enqueue(MockResponse(code = 409, body = "{}"))
-            assertEquals(Opened.Refused, accounts.take(7777))
+            assertEquals(Opened.Refused, accounts.take(entry(7777)))
             assertEquals("t-1", settings.account?.token) // a refusal of one entry signs nobody out
+        }
+
+    private fun entry(id: Long) = Entry(id, 1234, """{"ru": "Gonka"}""", "2026-12-20", "A", "")
+
+    @Test
+    fun anEntryTakenIsNotTakenAgainWhileItsKeyWorks() =
+        runBlocking {
+            settings.account =
+                com.dchernykh.racegpstracker.data
+                    .Account("t-1", "Ivan")
+            server.enqueue(key(entry = 9999))
+            assertTrue(accounts.take(entry(9999)) is Opened.Ride)
+            assertEquals(Opened.Here, accounts.take(entry(9999))) // a second tap, a link meanwhile: nothing asked
+            assertEquals(1, server.requestCount)
+        }
+
+    @Test
+    fun aPickedEntryWhoseKeyIsGoneIsTakenAgain() =
+        runBlocking {
+            settings.account =
+                com.dchernykh.racegpstracker.data
+                    .Account("t-1", "Ivan")
+            db.rides().insert(ride().copy(blocked = Blocked.KEY_GONE))
+            server.enqueue(listed(5678, 5678))
+            server.enqueue(key(entry = 5678, key = "key-2"))
+            val listed = accounts.entries() as Listed.Got
+            assertTrue(listed.picked != null)
+            assertEquals("key-2", db.rides().byEntry(1234, 5678)?.key)
+        }
+
+    @Test
+    fun anEntryNotTheMembersIsRefusedAndATokenTakenBackSignsOut() =
+        runBlocking {
+            settings.account =
+                com.dchernykh.racegpstracker.data
+                    .Account("t-1", "Ivan")
+            server.enqueue(MockResponse(code = 404, body = "{}"))
+            assertEquals(Opened.Refused, accounts.take(entry(7777)))
+            server.enqueue(MockResponse(code = 401, body = ""))
+            assertEquals(Opened.SignedOut, accounts.take(entry(7777)))
+            assertNull(settings.account)
+        }
+
+    @Test
+    fun anAnswerOffTheContractIsNoAnswerNotTheAppsEnd() =
+        runBlocking {
+            settings.account =
+                com.dchernykh.racegpstracker.data
+                    .Account("t-1", "Ivan")
+            server.enqueue(MockResponse(code = 200, body = """{"entries": [{"event": {}}], "pick": null}"""))
+            assertEquals(Listed.NoAnswer, accounts.entries())
+            server.enqueue(MockResponse(code = 200, body = "{}"))
+            assertEquals(Opened.NoAnswer, accounts.take(entry(9999)))
+            assertEquals("t-1", settings.account?.token)
         }
 
     @Test

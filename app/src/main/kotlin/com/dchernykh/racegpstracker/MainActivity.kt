@@ -20,6 +20,7 @@ import com.dchernykh.racegpstracker.signin.Entry
 import com.dchernykh.racegpstracker.signin.Listed
 import com.dchernykh.racegpstracker.signin.Opened
 import com.dchernykh.racegpstracker.ui.Actions
+import com.dchernykh.racegpstracker.ui.Answer
 import com.dchernykh.racegpstracker.ui.Shown
 import com.dchernykh.racegpstracker.ui.SystemSettings
 import com.dchernykh.racegpstracker.ui.TrackerScreen
@@ -147,7 +148,7 @@ class MainActivity : ComponentActivity() {
                 }
                 Opened.Refused -> note(R.string.link_refused)
                 Opened.NoAnswer -> note(R.string.link_no_answer)
-                Opened.NotOurs -> Unit
+                Opened.NotOurs, Opened.Here, Opened.SignedOut -> Unit
             }
         }
     }
@@ -155,8 +156,12 @@ class MainActivity : ComponentActivity() {
     /** A ride come to this phone, by a link or the account: the agreement asked when not given yet (FR-002). */
     private suspend fun rideOpened(opened: Opened.Ride) {
         note(R.string.signed_in)
-        startAgreed = false
-        if (opened.agree) shown.value = shown.value.copy(agreeing = app.db.rides().get(opened.rideId))
+        // an agreement on the screen -- Start's -- is left alone: the ride come by itself asks its own at its Start
+        // (review: a pick taken meanwhile swapped the dialog, and agreeing started nothing)
+        if (shown.value.agreeing == null) {
+            startAgreed = false
+            if (opened.agree) shown.value = shown.value.copy(agreeing = app.db.rides().get(opened.rideId))
+        }
         // The phone's first key: the setting that would stop the app in the background (R2); later the warning on
         // the screen says it.
         val first =
@@ -184,13 +189,28 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             when (val listed = app.accounts.entries()) {
                 is Listed.Got -> {
-                    shown.value = shown.value.copy(account = app.settings.account?.name, choices = listed.choices)
+                    // signed out meanwhile: a late answer offers nothing under "Sign in" (review)
+                    val still = app.settings.account
+                    shown.value =
+                        if (still == null) {
+                            shown.value.copy(account = null, choices = emptyList())
+                        } else {
+                            shown.value.copy(account = still.name, choices = listed.choices, entries = Answer.GOT)
+                        }
                     listed.picked?.let { rideOpened(it) }
                 }
-                Listed.SignedOut -> shown.value = shown.value.copy(account = null, choices = emptyList())
-                Listed.NoAnswer -> shown.value = shown.value.copy(account = app.settings.account?.name)
+                Listed.SignedOut -> signedOut(taken = shown.value.account != null)
+                Listed.NoAnswer ->
+                    shown.value =
+                        shown.value.copy(account = app.settings.account?.name, entries = Answer.NONE)
             }
         }
+    }
+
+    /** Signed out on the screen; [taken] when the site took the sign-in back, which is said (review). */
+    private fun signedOut(taken: Boolean) {
+        shown.value = shown.value.copy(account = null, choices = emptyList(), entries = Answer.WAITING)
+        if (taken) note(R.string.account_taken_back)
     }
 
     private fun note(text: Int) {
@@ -262,9 +282,11 @@ class MainActivity : ComponentActivity() {
 
             override fun take(entry: Entry) {
                 lifecycleScope.launch {
-                    when (val opened = app.accounts.take(entry.entryId)) {
+                    when (val opened = app.accounts.take(entry)) {
                         is Opened.Ride -> rideOpened(opened)
-                        Opened.NoAnswer -> note(R.string.link_no_answer)
+                        Opened.Here -> Unit
+                        Opened.SignedOut -> signedOut(taken = true)
+                        Opened.NoAnswer -> note(R.string.site_no_answer)
                         else -> note(R.string.entry_refused)
                     }
                     refreshEntries()
@@ -272,10 +294,9 @@ class MainActivity : ComponentActivity() {
             }
 
             override fun signOut() {
-                lifecycleScope.launch {
-                    app.accounts.signOut()
-                    shown.value = shown.value.copy(account = null, choices = emptyList())
-                }
+                // the screen at once, the site told when it answers: offline, the choices stayed tappable (review)
+                signedOut(taken = false)
+                lifecycleScope.launch { app.accounts.signOut() }
             }
 
             override fun fix(warning: Warning) {

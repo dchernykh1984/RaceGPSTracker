@@ -9,6 +9,7 @@ import com.dchernykh.racegpstracker.data.TrackerDatabase
 import com.dchernykh.racegpstracker.net.TrackerClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -34,6 +35,12 @@ sealed interface Opened {
     data class SignedIn(
         val name: String,
     ) : Opened
+
+    /** The entry is on this phone already, its key working: nothing taken. */
+    data object Here : Opened
+
+    /** The account's token refused: the app signed out. */
+    data object SignedOut : Opened
 }
 
 /**
@@ -79,12 +86,15 @@ class SignIns(
             val state = link.getQueryParameter("state")
             val verifier = kept?.verifier?.takeIf { state != null && state == kept.state }
             if (verifier != null) return@withContext signedIn(code, verifier)
-            val reply = client.keys(code, settings.installation, null)
-            val answer = reply.json()
-            when {
-                reply.ok && answer != null -> Opened.Ride(keeper.keep(answer), agree = !keeper.agreed(answer))
-                reply.status == 0 || reply.status >= SERVER_ERRORS -> Opened.NoAnswer
-                else -> Opened.Refused
+            Keeper.taking.withLock {
+                // one key at a time: the account may be taking this entry's (review)
+                val reply = client.keys(code, settings.installation, null)
+                val answer = reply.json()
+                when {
+                    reply.ok && answer != null -> Opened.Ride(keeper.keep(answer), agree = !keeper.agreed(answer))
+                    reply.status == 0 || reply.status >= SERVER_ERRORS -> Opened.NoAnswer
+                    else -> Opened.Refused
+                }
             }
         }
     }
