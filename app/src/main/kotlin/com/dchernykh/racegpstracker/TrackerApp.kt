@@ -23,6 +23,7 @@ import com.dchernykh.racegpstracker.send.HelpSender
 import com.dchernykh.racegpstracker.send.Networks
 import com.dchernykh.racegpstracker.send.PhoneLink
 import com.dchernykh.racegpstracker.send.Sender
+import com.dchernykh.racegpstracker.signin.Accounts
 import com.dchernykh.racegpstracker.signin.SignIns
 import java.io.File
 
@@ -40,6 +41,7 @@ class TrackerApp : Application() {
         Sender(db, exchanges, client, PhoneLink(networks), SystemClock::elapsedRealtime) { settings.now() }
     }
     val signIns: SignIns by lazy { SignIns(db, settings, client, BuildConfig.SITE_URL) }
+    val accounts: Accounts by lazy { Accounts(db, settings, client) }
     val calls: HelpCalls by lazy {
         HelpCalls(db, SystemClock::elapsedRealtime, clock = { settings.now() }, boot = ::boots)
     }

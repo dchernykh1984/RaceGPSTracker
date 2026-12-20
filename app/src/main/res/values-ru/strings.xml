@@ -16,6 +16,12 @@
     <string name="signed_in">Мероприятие добавлено на этот телефон</string>
     <string name="link_refused">Ссылка больше не действует: снова нажмите «Начать запись с трекером» на странице мероприятия или войдите.</string>
     <string name="link_no_answer">Сайт не ответил: когда будет связь, снова нажмите «Начать запись с трекером» на странице мероприятия или войдите.</string>
+    <string name="signed_in_account">Вы вошли в аккаунт</string>
+    <string name="signed_in_as">Вы вошли как %1$s</string>
+    <string name="sign_out">Выйти</string>
+    <string name="choose_event">Выберите мероприятие для записи:</string>
+    <string name="no_entries">У вас нет заявок на мероприятия с хронометражем по трекам. Зарегистрируйтесь на такое мероприятие на сайте — оно появится здесь само.</string>
+    <string name="entry_refused">По этой заявке запись больше невозможна: проверьте её на сайте.</string>
     <string name="agree_title">Кто увидит, где вы</string>
     <string name="agree">Согласиться</string>
     <string name="not_now">Не сейчас</string>

@@ -21,8 +21,14 @@ object Words {
     fun title(
         ride: Ride,
         language: String,
+    ): String = title(ride.titles, language)
+
+    /** The event's name in the app's language from its titles as the site gave them, else any of them. */
+    fun title(
+        given: String,
+        language: String,
     ): String {
-        val titles = runCatching { JSONObject(ride.titles) }.getOrNull() ?: return ""
+        val titles = runCatching { JSONObject(given) }.getOrNull() ?: return ""
         return titles.optString(language).ifBlank {
             titles
                 .keys()
@@ -35,8 +41,13 @@ object Words {
 
     /** The entry's rider, and the bib when the site gave one. */
     @Composable
-    fun rider(ride: Ride): String =
-        if (ride.bib.isBlank()) ride.riderName else stringResource(R.string.rider_bib, ride.riderName, ride.bib)
+    fun rider(ride: Ride): String = rider(ride.riderName, ride.bib)
+
+    @Composable
+    fun rider(
+        name: String,
+        bib: String,
+    ): String = if (bib.isBlank()) name else stringResource(R.string.rider_bib, name, bib)
 
     @StringRes
     fun state(ride: Ride): Int =

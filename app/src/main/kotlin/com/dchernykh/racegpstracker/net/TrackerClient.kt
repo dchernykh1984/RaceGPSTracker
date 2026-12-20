@@ -49,6 +49,27 @@ class TrackerClient(
         return send("POST", "keys", key = null, body = body)
     }
 
+    /** The sign-in to the account: its code for the account's token, with the verifier. */
+    fun account(
+        code: String,
+        installation: String,
+        verifier: String,
+    ): Reply {
+        val body = JSONObject().put("code", code).put("installation", installation).put("verifier", verifier)
+        return send("POST", "accounts", key = null, body = body)
+    }
+
+    /** The member's entries the app may send for, and the one it takes by itself. */
+    fun entries(token: String): Reply = send("GET", "entries", token, body = null)
+
+    /** The phone's key for one of the member's entries, as a code's exchange answers. */
+    fun entryKey(
+        token: String,
+        entry: Long,
+    ): Reply = send("POST", "entries/$entry/key", token, body = null)
+
+    fun signOut(token: String): Reply = send("DELETE", "accounts/current", token, body = null)
+
     fun exchange(
         key: String,
         body: JSONObject,
