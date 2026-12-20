@@ -255,6 +255,15 @@ checked on phones in the slice that needs them.
   has it, and `dataExtractionRules` that exclude everything from cloud backup and device transfer alike.
 - **A test site**: its address is set in the debug build, whose manifest names its host in an app-link filter of
   its own; the release's filter names the site alone, so a host that fails verification never fails the site's.
+- **The account** (the maintainer, 2026-12-20): the "Sign in" asks the site with `account=1`, so the member gives
+  the code on the site's "Allow" whatever entries there are; the code comes back with the `state` and goes, with
+  the verifier, to `POST /tracker/accounts` for the account's token (kept with the member's name in the private
+  preferences, out of every backup). Each time the app comes to the screen it asks `GET /tracker/entries`: the
+  entry the site picks is taken by itself (`POST /tracker/entries/{entry}/key`, its answer kept as a code's is),
+  where it picks none the entries not on the phone are offered to choose; a 401 signs the app out (taken back in
+  the cabinet); "Sign out" sends `DELETE /tracker/accounts/current` and forgets the token, the rides and their
+  keys staying. A link without the `state` -- the event page's button, another phone's address -- still brings
+  one entry's code.
 - **To prove first** (slice 3): that a tap on the site's own page and the sign-in's return open the app; the
   site's contract has the fallback.
 

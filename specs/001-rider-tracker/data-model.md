@@ -73,4 +73,5 @@ right or wrong.
 
 The site's address (built in; a test site's in the debug build), the installation id (private preferences, out
 of backups and transfers), the agreements given (by event), the permissions asked for before (a refusal after one,
-the system marking no rationale, is for good: R1). The keys are the rides'.
+the system marking no rationale, is for good: R1), and the account signed in to -- its token and its member's
+name, in the same private preferences; none when signed out (R6). The keys are the rides'.
