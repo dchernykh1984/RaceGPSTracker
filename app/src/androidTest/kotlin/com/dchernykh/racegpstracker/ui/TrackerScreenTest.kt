@@ -1,6 +1,7 @@
 package com.dchernykh.racegpstracker.ui
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
@@ -132,5 +133,18 @@ class TrackerScreenTest {
         show()
         rule.onNodeWithText(text(R.string.sign_in)).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.sign_out)).assertDoesNotExist()
+    }
+
+    @Test
+    fun signedInTheScreenSaysNoEntriesOnlyOnceTheSiteSaidSo() {
+        val state = mutableStateOf(Shown(account = "Ivan"))
+        rule.setContent { MaterialTheme { TrackerScreen(state.value, "en", "0.0.0", actions) } }
+        rule.onNodeWithText(text(R.string.no_entries)).assertDoesNotExist() // asked, no answer yet: nothing said
+        rule.onNodeWithText(text(R.string.site_no_answer)).assertDoesNotExist()
+        state.value = state.value.copy(entries = Answer.NONE)
+        rule.onNodeWithText(text(R.string.site_no_answer)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.no_entries)).assertDoesNotExist() // offline is not "no entries"
+        state.value = state.value.copy(entries = Answer.GOT)
+        rule.onNodeWithText(text(R.string.no_entries)).assertIsDisplayed()
     }
 }
