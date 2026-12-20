@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.1.0](https://github.com/dchernykh1984/RaceGPSTracker/compare/race-gps-tracker-v1.0.1...race-gps-tracker-v1.1.0) (2026-12-20)
+
+
+### Features
+
+* **signin:** the app signs in to the account, entries or none -- the nearest entry taken by itself, the rest chosen on the screen, signing out ([f54c0ac](https://github.com/dchernykh1984/RaceGPSTracker/commit/f54c0ac57b31edf01163de175c0fe4321ee80523))
+
+
+### Bug Fixes
+
+* **signin:** a pick whose key did not come is no answer, a sign-out or the rest to choose -- not no entries; two keys at once tested (review) ([2c0fb05](https://github.com/dchernykh1984/RaceGPSTracker/commit/2c0fb05595f100c8619411cb497ce9ba23824c00))
+* **signin:** a token refused while a new sign-in was made forgets only itself -- the new sign-in stays ([fc837cf](https://github.com/dchernykh1984/RaceGPSTracker/commit/fc837cf635660e94bc5e507f0c4b74778421f2e2))
+* **signin:** an ask made meanwhile waits for the one on its way, the battery dialog only while seen, a 429 is later -- the pace said rightly, a gone key's entry offered again tested (review) ([192d912](https://github.com/dchernykh1984/RaceGPSTracker/commit/192d912a942b219b1d29c1bb28eb66d2d3ce2caf))
+* **signin:** keys taken one at a time and an entry on the phone not again, sign-out and no answer shown as they are, the messages say what happened, an open agreement and an odd answer survive (review) ([0b0c3bd](https://github.com/dchernykh1984/RaceGPSTracker/commit/0b0c3bdc51ca3ea642818f76faf426138a701535))
+* **signin:** no ask of the entries out of sight -- a tap's follow-up or a queued ask after the rider left waits for the next return (review) ([67e8981](https://github.com/dchernykh1984/RaceGPSTracker/commit/67e8981e5a6c14936d496bf11ec9504de6894279))
+* **signin:** the entries asked only while seen and never two at once, every five minutes on the screen, an entry on the phone offered no more -- the pace tested (review) ([1af957f](https://github.com/dchernykh1984/RaceGPSTracker/commit/1af957f93ff8facdf87cb9008df60d960346e8a1))
+* **signin:** when an ask goes decided by one tested rule -- seen, none on its way, a return past the minute -- in detekt's limits (review) ([74ffddc](https://github.com/dchernykh1984/RaceGPSTracker/commit/74ffddca86027f7676eef2ed57f670918f3f4c25))
+* **test:** the instrumented screen test's fake knows take and sign out, the choices and the account row tested (review) ([91449d7](https://github.com/dchernykh1984/RaceGPSTracker/commit/91449d755b4ffccb1b762457f5487938600d0234))
+* **ui:** sign-out takes the sign-in's words too, no answer asked again by itself, entries asked a minute apart, the choices above the rides, the answers' words tested (review) ([f317f0d](https://github.com/dchernykh1984/RaceGPSTracker/commit/f317f0d6cdac9df503a9a0f7f4e8d58fc4a8b1e1))
+* **ui:** signed in is said at once, from the kept account, not Sign in till the site answers (review) ([87d2ce8](https://github.com/dchernykh1984/RaceGPSTracker/commit/87d2ce8b3e95c71988e22cb84fb499542da96478))
+
 ## [1.0.1](https://github.com/dchernykh1984/RaceGPSTracker/compare/race-gps-tracker-v1.0.0...race-gps-tracker-v1.0.1) (2026-12-17)
 
 
