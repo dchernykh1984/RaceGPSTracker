@@ -14,6 +14,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.dchernykh.racegpstracker.R
 import com.dchernykh.racegpstracker.data.Ride
+import com.dchernykh.racegpstracker.signin.Entry
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -26,6 +27,8 @@ class TrackerScreenTest {
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private var helped = 0
+    private var taken: Entry? = null
+    private var signedOut = 0
 
     private val actions =
         object : Actions {
@@ -49,11 +52,19 @@ class TrackerScreenTest {
             override fun callOff(id: String) = Unit
 
             override fun fix(warning: Warning) = Unit
+
+            override fun take(entry: Entry) {
+                taken = entry
+            }
+
+            override fun signOut() {
+                signedOut++
+            }
         }
 
-    private fun show() =
+    private fun show(shown: Shown = Shown()) =
         rule.setContent {
-            MaterialTheme { TrackerScreen(Shown(), "en", "0.0.0", actions) }
+            MaterialTheme { TrackerScreen(shown, "en", "0.0.0", actions) }
         }
 
     private fun text(id: Int) = context.getString(id)
@@ -96,5 +107,30 @@ class TrackerScreenTest {
             .onNode(hasClickAction() and hasText(text(R.string.help)) and hasText(text(R.string.help_hold)))
             .performSemanticsAction(SemanticsActions.OnClick)
         rule.onNodeWithText(text(R.string.help_confirm)).assertIsDisplayed()
+    }
+
+    @Test
+    fun theEntriesToChooseAreEachATapThatTakesIt() {
+        val entry = Entry(9, 1, """{"en": "Brevet"}""", "2026-12-20", "Ivan", "7")
+        show(Shown(account = "Ivan", choices = listOf(entry)))
+        rule.onNodeWithText(text(R.string.choose_event)).assertIsDisplayed()
+        rule.onNodeWithText("Brevet").performClick()
+        assertEquals(entry, taken)
+    }
+
+    @Test
+    fun signedInTheScreenNamesTheAccountAndSignsOut() {
+        show(Shown(account = "Ivan"))
+        rule.onNodeWithText(context.getString(R.string.signed_in_as, "Ivan")).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.sign_in)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.sign_out)).performClick()
+        assertEquals(1, signedOut)
+    }
+
+    @Test
+    fun signedOutTheScreenOffersSignIn() {
+        show()
+        rule.onNodeWithText(text(R.string.sign_in)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.sign_out)).assertDoesNotExist()
     }
 }
