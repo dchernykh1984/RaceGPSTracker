@@ -208,6 +208,26 @@ class SignInsTest {
         }
 
     @Test
+    fun aNewSignInMadeWhileAnOldTokenIsRefusedStays() =
+        runBlocking {
+            settings.account =
+                com.dchernykh.racegpstracker.data
+                    .Account("t-old", "Ivan")
+            server.dispatcher =
+                object : mockwebserver3.Dispatcher() {
+                    override fun dispatch(request: RecordedRequest): MockResponse {
+                        // signed in anew while the old token's request was on its way
+                        settings.account =
+                            com.dchernykh.racegpstracker.data
+                                .Account("t-new", "Ivan")
+                        return MockResponse(code = 401, body = "")
+                    }
+                }
+            assertEquals(Listed.NoAnswer, accounts.entries())
+            assertEquals("t-new", settings.account?.token)
+        }
+
+    @Test
     fun anEntryChosenIsTakenAndOneThatMayNotSendIsRefused() =
         runBlocking {
             settings.account =
