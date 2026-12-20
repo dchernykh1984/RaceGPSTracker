@@ -196,6 +196,8 @@ class MainActivity : ComponentActivity() {
      * 2026-12-20): the one the site picks taken by itself, the others offered where it picks none.
      */
     private fun refreshEntries(force: Boolean) {
+        // never out of sight: a tap's follow-up or a queued ask after the rider left waits for the next return (review)
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
         // never two at once: one asked meanwhile -- a return, a take, a sign-in -- is asked when that one has done, an
         // older answer landing last turned "got" back to "no answer" (review)
         if (entriesAsking?.isActive == true) {
