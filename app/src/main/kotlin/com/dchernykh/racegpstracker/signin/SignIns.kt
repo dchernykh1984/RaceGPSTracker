@@ -2,9 +2,7 @@ package com.dchernykh.racegpstracker.signin
 
 import android.net.Uri
 import android.util.Base64
-import androidx.room.withTransaction
-import com.dchernykh.racegpstracker.data.Blocked
-import com.dchernykh.racegpstracker.data.Ride
+import com.dchernykh.racegpstracker.data.Account
 import com.dchernykh.racegpstracker.data.Settings
 import com.dchernykh.racegpstracker.data.SignIn
 import com.dchernykh.racegpstracker.data.TrackerDatabase
@@ -12,7 +10,6 @@ import com.dchernykh.racegpstracker.net.TrackerClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import java.security.MessageDigest
 import java.security.SecureRandom
 
@@ -32,6 +29,11 @@ sealed interface Opened {
 
     /** Not the site's link at all. */
     data object NotOurs : Opened
+
+    /** The app's own sign-in: signed in to the account, its member named. */
+    data class SignedIn(
+        val name: String,
+    ) : Opened
 }
 
 /**
@@ -47,6 +49,8 @@ class SignIns(
     private val site: String,
     private val random: SecureRandom = SecureRandom(),
 ) {
+    private val keeper = Keeper(db)
+
     /** A new pair, kept before the browser opens -- a process killed meanwhile loses neither. */
     suspend fun begin(
         language: String,
@@ -58,6 +62,7 @@ class SignIns(
         return Uri
             .parse("${site.trimEnd('/')}/$language/tracker/sign-in/")
             .buildUpon()
+            .appendQueryParameter(ACCOUNT, "1")
             .appendQueryParameter("challenge", challenge(verifier))
             .appendQueryParameter("installation", settings.installation)
             .appendQueryParameter("state", state)
@@ -73,14 +78,34 @@ class SignIns(
             val kept = db.signIn().get()
             val state = link.getQueryParameter("state")
             val verifier = kept?.verifier?.takeIf { state != null && state == kept.state }
-            val reply = client.keys(code, settings.installation, verifier)
-            if (verifier != null) db.signIn().clear()
+            if (verifier != null) return@withContext signedIn(code, verifier)
+            val reply = client.keys(code, settings.installation, null)
             val answer = reply.json()
             when {
-                reply.ok && answer != null -> Opened.Ride(keep(answer), agree = !agreed(answer))
+                reply.ok && answer != null -> Opened.Ride(keeper.keep(answer), agree = !keeper.agreed(answer))
                 reply.status == 0 || reply.status >= SERVER_ERRORS -> Opened.NoAnswer
                 else -> Opened.Refused
             }
+        }
+    }
+
+    /** The account's code, its state kept: its token kept, the pair cleared, right or wrong. */
+    private suspend fun signedIn(
+        code: String,
+        verifier: String,
+    ): Opened {
+        val reply = client.account(code, settings.installation, verifier)
+        db.signIn().clear()
+        val answer = reply.json()
+        val token = answer?.optString("token").orEmpty()
+        return when {
+            reply.ok && token.isNotEmpty() -> {
+                val name = answer?.optString("name").orEmpty()
+                settings.account = Account(token, name)
+                Opened.SignedIn(name)
+            }
+            reply.status == 0 || reply.status >= SERVER_ERRORS -> Opened.NoAnswer
+            else -> Opened.Refused
         }
     }
 
@@ -95,50 +120,15 @@ class SignIns(
                 .endsWith("/tracker/open")
     }
 
-    private suspend fun agreed(answer: JSONObject): Boolean {
-        val event = answer.getJSONObject("event").getLong("id")
-        val entry = answer.getJSONObject("rider").getLong("entry")
-        return db.rides().byEntry(event, entry)?.agreed == true
-    }
-
-    /**
-     * The key with its ride: a new key for an entry the phone rides for replaces the old (R3); read
-     * and written in one transaction, so an exchange's answer saved meanwhile is not undone.
-     */
-    private suspend fun keep(answer: JSONObject): Long = db.withTransaction { keepRide(answer) }
-
-    private suspend fun keepRide(answer: JSONObject): Long {
-        val event = answer.getJSONObject("event")
-        val rider = answer.getJSONObject("rider")
-        val eventId = event.getLong("id")
-        val entry = rider.getLong("entry")
-        val ride =
-            (db.rides().byEntry(eventId, entry) ?: Ride(eventId = eventId, entryId = entry, key = ""))
-                .copy(
-                    key = answer.getString("key"),
-                    titles = event.optJSONObject("title")?.toString() ?: "{}",
-                    firstDay = event.optString("first_day"),
-                    whoSees = event.optString("who_sees"),
-                    riderName = rider.optString("name"),
-                    bib = rider.optString("bib"),
-                    endsAt = event.optLong("ends_at").takeIf { it > 0 },
-                )
-        val unblocked = if (ride.blocked == Blocked.KEY_GONE) ride.copy(blocked = null, blockedSince = null) else ride
-        return if (unblocked.id ==
-            0L
-        ) {
-            db.rides().insert(unblocked)
-        } else {
-            unblocked.id.also { db.rides().update(unblocked) }
-        }
-    }
-
     private fun word(bytes: Int): String = Base64.encodeToString(ByteArray(bytes).also(random::nextBytes), URL_SAFE)
 
     companion object {
         private const val VERIFIER_BYTES = 32 // 43 characters: PKCE's least
         private const val STATE_BYTES = 24 // 32 of A-Z a-z 0-9 _ -: the site takes 16 to 128
         private const val SERVER_ERRORS = 500
+
+        /** The sign-in's word that the app signs in to the account, not to one entry (an older app sends none). */
+        const val ACCOUNT = "account"
         private const val URL_SAFE = Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP
 
         /** S256: the verifier's SHA-256, base64url without padding. */

@@ -33,6 +33,7 @@ class SignInsTest {
     private lateinit var db: TrackerDatabase
     private lateinit var settings: Settings
     private lateinit var signIns: SignIns
+    private lateinit var accounts: Accounts
     private lateinit var site: String
 
     @Before
@@ -43,6 +44,7 @@ class SignInsTest {
         db = TrackerDatabase.open(context, name = null)
         settings = Settings(context)
         signIns = SignIns(db, settings, TrackerClient(site) { "ru" }, site)
+        accounts = Accounts(db, settings, TrackerClient(site) { "ru" })
     }
 
     @After
@@ -85,21 +87,155 @@ class SignInsTest {
             assertEquals(SignIns.challenge(kept.verifier), address.getQueryParameter("challenge"))
             assertEquals(kept.state, address.getQueryParameter("state"))
             assertEquals(settings.installation, address.getQueryParameter("installation"))
+            assertEquals("1", address.getQueryParameter("account")) // to the account, entries or none
             assertTrue(kept.state.length in 16..128 && kept.state.all { it.isLetterOrDigit() || it in "_-" })
         }
 
     @Test
-    fun theVerifierGoesOnlyWithTheStateKeptAndTheExchangeClearsThePair() =
+    fun theSignInsCodeGetsTheAccountsTokenWithTheVerifierAndClearsThePair() =
         runBlocking {
             signIns.begin("ru", 1)
             val kept = db.signIn().get()!!
-            server.enqueue(key())
+            server.enqueue(MockResponse(code = 200, body = """{"token": "t-1", "name": "Ivan Petrov"}"""))
             val opened = signIns.open(link("code=c1&state=${kept.state}"))
-            assertTrue(opened is Opened.Ride && opened.agree)
-            val body = sent(server.takeRequest())
+            assertEquals(Opened.SignedIn("Ivan Petrov"), opened)
+            val request = server.takeRequest()
+            assertEquals("/api/v1/tracker/accounts", request.url.encodedPath)
+            val body = sent(request)
             assertEquals(kept.verifier, body.getString("verifier"))
             assertEquals(settings.installation, body.getString("installation"))
+            assertEquals("t-1", settings.account?.token)
             assertNull(db.signIn().get())
+        }
+
+    @Test
+    fun aRefusedSignInKeepsNoTokenAndNoAnswerIsToldApart() =
+        runBlocking {
+            signIns.begin("ru", 1)
+            server.enqueue(MockResponse(code = 400, body = "{}"))
+            assertEquals(Opened.Refused, signIns.open(link("code=c1&state=${db.signIn().get()!!.state}")))
+            assertNull(db.signIn().get()) // spent, right or wrong
+            signIns.begin("ru", 1)
+            server.enqueue(MockResponse(code = 503, body = ""))
+            assertEquals(Opened.NoAnswer, signIns.open(link("code=c2&state=${db.signIn().get()!!.state}")))
+            assertNull(settings.account)
+        }
+
+    private fun listed(
+        pick: Long?,
+        vararg entries: Long,
+    ) = MockResponse(
+        code = 200,
+        body =
+            JSONObject()
+                .put(
+                    "entries",
+                    org.json.JSONArray(
+                        entries.map { entry ->
+                            JSONObject()
+                                .put(
+                                    "event",
+                                    JSONObject()
+                                        .put(
+                                            "id",
+                                            1234,
+                                        ).put("title", JSONObject().put("ru", "Gonka"))
+                                        .put("first_day", "2026-12-20"),
+                                ).put("rider", JSONObject().put("name", "A").put("bib", "").put("entry", entry))
+                        },
+                    ),
+                ).put("pick", pick ?: JSONObject.NULL)
+                .toString(),
+    )
+
+    @Test
+    fun theEntryTheSitePicksIsTakenByItselfAsARide() =
+        runBlocking {
+            settings.account =
+                com.dchernykh.racegpstracker.data
+                    .Account("t-1", "Ivan")
+            server.enqueue(listed(5678, 5678, 9999))
+            server.enqueue(key(entry = 5678))
+            val listed = accounts.entries() as Listed.Got
+            assertTrue(listed.choices.isEmpty()) // the nearest taken, nothing to choose
+            val ride = db.rides().get(listed.picked!!.rideId)!!
+            assertEquals(5678, ride.entryId)
+            assertEquals("key-1", ride.key)
+            val asked = server.takeRequest()
+            assertEquals("/api/v1/tracker/entries", asked.url.encodedPath)
+            assertEquals("Bearer t-1", asked.headers["Authorization"])
+            assertEquals("/api/v1/tracker/entries/5678/key", server.takeRequest().url.encodedPath)
+        }
+
+    @Test
+    fun aPickedEntryAlreadyOnThisPhoneIsNotTakenAgain() =
+        runBlocking {
+            settings.account =
+                com.dchernykh.racegpstracker.data
+                    .Account("t-1", "Ivan")
+            db.rides().insert(ride())
+            server.enqueue(listed(5678, 5678))
+            val listed = accounts.entries() as Listed.Got
+            assertNull(listed.picked)
+            assertEquals(1, server.requestCount)
+        }
+
+    @Test
+    fun withNoPickTheEntriesNotOnThisPhoneAreOffered() =
+        runBlocking {
+            settings.account =
+                com.dchernykh.racegpstracker.data
+                    .Account("t-1", "Ivan")
+            db.rides().insert(ride())
+            server.enqueue(listed(null, 5678, 9999))
+            val listed = accounts.entries() as Listed.Got
+            assertEquals(listOf(9999L), listed.choices.map { it.entryId })
+            assertEquals("A", listed.choices.single().rider)
+            assertNull(listed.picked)
+        }
+
+    @Test
+    fun aTokenTakenBackOnTheSiteSignsTheAppOut() =
+        runBlocking {
+            settings.account =
+                com.dchernykh.racegpstracker.data
+                    .Account("t-1", "Ivan")
+            server.enqueue(MockResponse(code = 401, body = ""))
+            assertEquals(Listed.SignedOut, accounts.entries())
+            assertNull(settings.account)
+            assertEquals(Listed.SignedOut, accounts.entries()) // signed out: nothing asked
+            assertEquals(1, server.requestCount)
+        }
+
+    @Test
+    fun anEntryChosenIsTakenAndOneThatMayNotSendIsRefused() =
+        runBlocking {
+            settings.account =
+                com.dchernykh.racegpstracker.data
+                    .Account("t-1", "Ivan")
+            server.enqueue(key(entry = 9999))
+            assertTrue(accounts.take(9999) is Opened.Ride)
+            assertEquals("key-1", db.rides().byEntry(1234, 9999)?.key)
+            server.enqueue(MockResponse(code = 409, body = "{}"))
+            assertEquals(Opened.Refused, accounts.take(7777))
+            assertEquals("t-1", settings.account?.token) // a refusal of one entry signs nobody out
+        }
+
+    @Test
+    fun signingOutTellsTheSiteAndForgetsTheTokenTheRidesStay() =
+        runBlocking {
+            settings.account =
+                com.dchernykh.racegpstracker.data
+                    .Account("t-1", "Ivan")
+            db.rides().insert(ride())
+            server.enqueue(MockResponse(code = 204, body = ""))
+            accounts.signOut()
+            val request = server.takeRequest()
+            assertEquals("DELETE", request.method)
+            assertEquals("/api/v1/tracker/accounts/current", request.url.encodedPath)
+            assertEquals("Bearer t-1", request.headers["Authorization"])
+            assertNull(settings.account)
+            assertEquals(1, db.rides().all().size)
         }
 
     @Test

@@ -43,6 +43,7 @@ import com.dchernykh.racegpstracker.data.Counts
 import com.dchernykh.racegpstracker.data.HelpCall
 import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.data.RideState
+import com.dchernykh.racegpstracker.signin.Entry
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** What the screen asks the activity for: what needs permissions, the database or other apps. */
@@ -65,6 +66,11 @@ interface Actions {
     fun callOff(id: String)
 
     fun fix(warning: Warning)
+
+    /** One of the account's entries chosen: its key got, its ride on this phone. */
+    fun take(entry: Entry)
+
+    fun signOut()
 }
 
 /** What the system's settings would stop, each with its setting (FR-020, R2). */
@@ -92,6 +98,10 @@ data class Shown(
     val agreeing: Ride? = null,
     val battery: Int = -1,
     val now: Long = 0,
+    /** The account signed in to, by its member's name; null when signed out. */
+    val account: String? = null,
+    /** The account's entries to choose from, where the site picked none. */
+    val choices: List<Entry> = emptyList(),
 )
 
 /** The app's one screen: the rides, what the system would stop, the call for help (FR-013 .. FR-015, FR-020). */
@@ -121,12 +131,63 @@ fun TrackerScreen(
             Text(stringResource(R.string.power_bank), style = MaterialTheme.typography.bodySmall)
         }
         shown.rides.forEach { RideCard(it, shown.counts[it.id], shown.now, language, actions) }
-        if (shown.rides.isEmpty()) Text(stringResource(R.string.no_rides))
-        OutlinedButton(onClick = actions::signIn) { Text(stringResource(R.string.sign_in)) }
+        Choices(shown.choices, language, actions)
+        if (shown.rides.isEmpty() && shown.choices.isEmpty()) {
+            Text(stringResource(if (shown.account == null) R.string.no_rides else R.string.no_entries))
+        }
+        AccountPart(shown.account, actions)
         HelpPart(shown.calls, shown.rides, shown.now, actions)
         Text(stringResource(R.string.version, version), style = MaterialTheme.typography.bodySmall)
     }
     shown.agreeing?.let { Agreement(it, language, actions) }
+}
+
+/** The account's entries where the site picked none: each a tap that gets its key (the maintainer, 2026-12-20). */
+@Composable
+private fun Choices(
+    choices: List<Entry>,
+    language: String,
+    actions: Actions,
+) {
+    if (choices.isEmpty()) return
+    Text(stringResource(R.string.choose_event), style = MaterialTheme.typography.titleMedium)
+    choices.forEach { entry ->
+        OutlinedButton(onClick = { actions.take(entry) }, modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(Words.title(entry.titles, language))
+                Text(Words.rider(entry.rider, entry.bib), style = MaterialTheme.typography.bodySmall)
+                Text(entry.firstDay, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+/** Signed out: "Sign in"; signed in: whose account, and "Sign out". */
+@Composable
+private fun AccountPart(
+    account: String?,
+    actions: Actions,
+) {
+    if (account == null) {
+        OutlinedButton(onClick = actions::signIn) { Text(stringResource(R.string.sign_in)) }
+        return
+    }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            if (account.isBlank()) {
+                stringResource(
+                    R.string.signed_in_account,
+                )
+            } else {
+                stringResource(R.string.signed_in_as, account)
+            },
+            modifier = Modifier.align(Alignment.CenterVertically),
+        )
+        OutlinedButton(onClick = actions::signOut) { Text(stringResource(R.string.sign_out)) }
+    }
 }
 
 @Composable

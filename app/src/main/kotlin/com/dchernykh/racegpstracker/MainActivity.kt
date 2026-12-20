@@ -16,6 +16,8 @@ import androidx.lifecycle.lifecycleScope
 import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.record.RecordingService
 import com.dchernykh.racegpstracker.record.RideActions
+import com.dchernykh.racegpstracker.signin.Entry
+import com.dchernykh.racegpstracker.signin.Listed
 import com.dchernykh.racegpstracker.signin.Opened
 import com.dchernykh.racegpstracker.ui.Actions
 import com.dchernykh.racegpstracker.ui.Shown
@@ -79,6 +81,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refresh()
+        refreshEntries()
         lifecycleScope.launch {
             // A ride Room says records that no service records -- restarted on Android 11 and later, the
             // notice's tap --: recorded again from the screen, where the location may be had, after a break (R2).
@@ -136,26 +139,52 @@ class MainActivity : ComponentActivity() {
         val link = intent?.data ?: return
         lifecycleScope.launch {
             when (val opened = app.signIns.open(link)) {
-                is Opened.Ride -> {
-                    note(R.string.signed_in)
-                    startAgreed = false
-                    if (opened.agree) shown.value = shown.value.copy(agreeing = app.db.rides().get(opened.rideId))
-                    // The phone's first key: the setting that would stop the app in the background (R2);
-                    // later the warning on the screen says it.
-                    val first =
-                        app.db
-                            .rides()
-                            .all()
-                            .size == 1
-                    if (first &&
-                        Warning.BATTERY in SystemSettings.warnings(this@MainActivity)
-                    ) {
-                        actions.fix(Warning.BATTERY)
-                    }
+                is Opened.Ride -> rideOpened(opened)
+                is Opened.SignedIn -> {
+                    note(R.string.signed_in_account)
+                    refreshEntries()
                 }
                 Opened.Refused -> note(R.string.link_refused)
                 Opened.NoAnswer -> note(R.string.link_no_answer)
                 Opened.NotOurs -> Unit
+            }
+        }
+    }
+
+    /** A ride come to this phone, by a link or the account: the agreement asked when not given yet (FR-002). */
+    private suspend fun rideOpened(opened: Opened.Ride) {
+        note(R.string.signed_in)
+        startAgreed = false
+        if (opened.agree) shown.value = shown.value.copy(agreeing = app.db.rides().get(opened.rideId))
+        // The phone's first key: the setting that would stop the app in the background (R2); later the warning on
+        // the screen says it.
+        val first =
+            app.db
+                .rides()
+                .all()
+                .size == 1
+        if (first && Warning.BATTERY in SystemSettings.warnings(this@MainActivity)) {
+            actions.fix(Warning.BATTERY)
+        }
+    }
+
+    /**
+     * The account's entries, asked each time the app comes to the screen and once signed in (the maintainer,
+     * 2026-12-20): the one the site picks taken by itself, the others offered where it picks none.
+     */
+    private fun refreshEntries() {
+        if (app.settings.account == null) {
+            shown.value = shown.value.copy(account = null, choices = emptyList())
+            return
+        }
+        lifecycleScope.launch {
+            when (val listed = app.accounts.entries()) {
+                is Listed.Got -> {
+                    shown.value = shown.value.copy(account = app.settings.account?.name, choices = listed.choices)
+                    listed.picked?.let { rideOpened(it) }
+                }
+                Listed.SignedOut -> shown.value = shown.value.copy(account = null, choices = emptyList())
+                Listed.NoAnswer -> shown.value = shown.value.copy(account = app.settings.account?.name)
             }
         }
     }
@@ -226,6 +255,24 @@ class MainActivity : ComponentActivity() {
             }
 
             override fun share(ride: Ride) = SystemSettings.share(this@MainActivity, ride)
+
+            override fun take(entry: Entry) {
+                lifecycleScope.launch {
+                    when (val opened = app.accounts.take(entry.entryId)) {
+                        is Opened.Ride -> rideOpened(opened)
+                        Opened.NoAnswer -> note(R.string.link_no_answer)
+                        else -> note(R.string.entry_refused)
+                    }
+                    refreshEntries()
+                }
+            }
+
+            override fun signOut() {
+                lifecycleScope.launch {
+                    app.accounts.signOut()
+                    shown.value = shown.value.copy(account = null, choices = emptyList())
+                }
+            }
 
             override fun fix(warning: Warning) {
                 if (warning.action == R.string.allow) {

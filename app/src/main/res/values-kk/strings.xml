@@ -16,6 +16,12 @@
     <string name="signed_in">Іс-шара осы телефонға қосылды</string>
     <string name="link_refused">Сілтеме енді жарамсыз: іс-шара бетінде «Трекермен жазуды бастау» түймесін қайта басыңыз немесе кіріңіз.</string>
     <string name="link_no_answer">Сайт жауап бермеді: байланыс болғанда іс-шара бетінде «Трекермен жазуды бастау» түймесін қайта басыңыз немесе кіріңіз.</string>
+    <string name="signed_in_account">Тіркелгіге кірдіңіз</string>
+    <string name="signed_in_as">Сіз %1$s ретінде кірдіңіз</string>
+    <string name="sign_out">Шығу</string>
+    <string name="choose_event">Жазу үшін іс-шараны таңдаңыз:</string>
+    <string name="no_entries">Сізде трек бойынша хронометражы бар іс-шараларға өтінім жоқ. Сайтта осындай іс-шараға тіркеліңіз — ол мұнда өзі пайда болады.</string>
+    <string name="entry_refused">Бұл өтінім бойынша жазу енді мүмкін емес: оны сайтта тексеріңіз.</string>
     <string name="agree_title">Сіздің қай жерде екеніңізді кім көреді</string>
     <string name="agree">Келісу</string>
     <string name="not_now">Қазір емес</string>
