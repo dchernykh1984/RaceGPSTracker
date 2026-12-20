@@ -97,7 +97,7 @@ class SignIns(
                             val agree = !keeper.agreed(answer)
                             Opened.Ride(keeper.keep(answer), agree)
                         }.getOrDefault(Opened.NoAnswer)
-                    reply.status == 0 || reply.status >= SERVER_ERRORS -> Opened.NoAnswer
+                    reply.status == 0 || reply.status == TOO_MANY || reply.status >= SERVER_ERRORS -> Opened.NoAnswer
                     else -> Opened.Refused
                 }
             }
@@ -119,7 +119,7 @@ class SignIns(
                 settings.account = Account(token, name)
                 Opened.SignedIn(name)
             }
-            reply.status == 0 || reply.status >= SERVER_ERRORS -> Opened.NoAnswer
+            reply.status == 0 || reply.status == TOO_MANY || reply.status >= SERVER_ERRORS -> Opened.NoAnswer
             else -> Opened.Refused
         }
     }
@@ -141,6 +141,7 @@ class SignIns(
         private const val VERIFIER_BYTES = 32 // 43 characters: PKCE's least
         private const val STATE_BYTES = 24 // 32 of A-Z a-z 0-9 _ -: the site takes 16 to 128
         private const val SERVER_ERRORS = 500
+        private const val TOO_MANY = 429 // "later", as the contract says (review)
 
         /** The sign-in's word that the app signs in to the account, not to one entry (an older app sends none). */
         const val ACCOUNT = "account"

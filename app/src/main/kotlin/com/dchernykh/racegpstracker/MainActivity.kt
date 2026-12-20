@@ -45,6 +45,7 @@ class MainActivity : ComponentActivity() {
     private var starting: Long? = null
     private var entriesAskedAt = 0L
     private var entriesAsking: Job? = null
+    private var askAgain = false
 
     /** The agreement asked by Start: the rider's word starts the ride too. */
     private var startAgreed = false
@@ -182,7 +183,10 @@ class MainActivity : ComponentActivity() {
                 .rides()
                 .all()
                 .size == 1
-        if (first && Warning.BATTERY in SystemSettings.warnings(this@MainActivity)) {
+        // the system's battery dialog only while the app is seen: an answer come after the rider left opened it over
+        // another app on Android 7-9; out of sight, the warning on the screen says it (review)
+        val seen = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        if (first && seen && Warning.BATTERY in SystemSettings.warnings(this@MainActivity)) {
             actions.fix(Warning.BATTERY)
         }
     }
@@ -192,8 +196,14 @@ class MainActivity : ComponentActivity() {
      * 2026-12-20): the one the site picks taken by itself, the others offered where it picks none.
      */
     private fun refreshEntries(force: Boolean) {
+        // never two at once: one asked meanwhile -- a return, a take, a sign-in -- is asked when that one has done, an
+        // older answer landing last turned "got" back to "no answer" (review)
+        if (entriesAsking?.isActive == true) {
+            askAgain = askAgain || force
+            return
+        }
         // a return to the screen -- a permission's dialog, the battery's settings, the share sheet -- asks again only
-        // a minute after an answer came: each is a request, a ride's sending beside it on a thin link (review)
+        // once a minute has passed since the last ask: each is a request beside a ride's sending on a thin link
         val now = SystemClock.elapsedRealtime()
         if (!force && !EntriesPace.onReturn(shown.value.entries, now - entriesAskedAt)) return
         entriesAskedAt = now
@@ -205,25 +215,37 @@ class MainActivity : ComponentActivity() {
         // signed in is said at once, before the site answers: "Sign in" showed till then, and a tap began another
         shown.value = shown.value.copy(account = account.name)
         entriesAsking =
-            lifecycleScope.launch {
-                when (val listed = app.accounts.entries()) {
-                    is Listed.Got -> {
-                        // signed out meanwhile: a late answer offers nothing under "Sign in" (review)
-                        val still = app.settings.account
-                        shown.value =
-                            if (still == null) {
-                                shown.value.copy(account = null, choices = emptyList())
-                            } else {
-                                shown.value.copy(account = still.name, choices = listed.choices, entries = Answer.GOT)
-                            }
-                        listed.picked?.let { rideOpened(it) }
+            lifecycleScope
+                .launch {
+                    when (val listed = app.accounts.entries()) {
+                        is Listed.Got -> {
+                            // signed out meanwhile: a late answer offers nothing under "Sign in" (review)
+                            val still = app.settings.account
+                            shown.value =
+                                if (still == null) {
+                                    shown.value.copy(account = null, choices = emptyList())
+                                } else {
+                                    shown.value.copy(
+                                        account = still.name,
+                                        choices = listed.choices,
+                                        entries = Answer.GOT,
+                                    )
+                                }
+                            listed.picked?.let { rideOpened(it) }
+                        }
+                        Listed.SignedOut -> signedOut(taken = shown.value.account != null)
+                        Listed.NoAnswer ->
+                            shown.value =
+                                shown.value.copy(account = app.settings.account?.name, entries = Answer.NONE)
                     }
-                    Listed.SignedOut -> signedOut(taken = shown.value.account != null)
-                    Listed.NoAnswer ->
-                        shown.value =
-                            shown.value.copy(account = app.settings.account?.name, entries = Answer.NONE)
+                }.also { asking ->
+                    asking.invokeOnCompletion {
+                        if (askAgain) {
+                            askAgain = false
+                            lifecycleScope.launch { refreshEntries(force = true) }
+                        }
+                    }
                 }
-            }
     }
 
     /**

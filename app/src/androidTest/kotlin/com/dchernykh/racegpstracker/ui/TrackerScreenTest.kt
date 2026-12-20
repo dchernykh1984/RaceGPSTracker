@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.dchernykh.racegpstracker.R
+import com.dchernykh.racegpstracker.data.Blocked
 import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.signin.Entry
 import org.junit.Assert.assertEquals
@@ -154,5 +155,15 @@ class TrackerScreenTest {
         val ride = Ride(eventId = 1, entryId = 9, key = "k", titles = """{"en": "Brevet"}""", firstDay = "2026-12-20")
         show(Shown(account = "Ivan", rides = listOf(ride), choices = listOf(entry)))
         rule.onNodeWithText(text(R.string.choose_event)).assertDoesNotExist()
+    }
+
+    @Test
+    fun anEntryWhoseKeyIsGoneIsOfferedAgain() {
+        val entry = Entry(9, 1, """{"en": "Brevet"}""", "2026-12-20", "Ivan", "7")
+        val ride =
+            Ride(eventId = 1, entryId = 9, key = "k", titles = """{"en": "Brevet"}""", firstDay = "2026-12-20")
+                .copy(blocked = Blocked.KEY_GONE)
+        show(Shown(account = "Ivan", rides = listOf(ride), choices = listOf(entry)))
+        rule.onNodeWithText(text(R.string.choose_event)).assertIsDisplayed()
     }
 }

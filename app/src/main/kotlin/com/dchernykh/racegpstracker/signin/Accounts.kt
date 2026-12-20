@@ -61,7 +61,7 @@ class Accounts(
             when {
                 reply.status == HttpURLConnection.HTTP_UNAUTHORIZED ->
                     if (forget(account)) Listed.SignedOut else Listed.NoAnswer
-                !reply.ok || answer == null -> Listed.NoAnswer
+                !reply.ok || answer == null -> Listed.NoAnswer // a 429 too: later
                 // an answer off the contract is a request that failed, not the app's end (review)
                 else -> runCatching { entriesOf(answer) }.getOrNull()?.let { listed(it, answer) } ?: Listed.NoAnswer
             }
@@ -124,7 +124,7 @@ class Accounts(
                     reply.ok && answer != null -> kept(answer)
                     reply.status == HttpURLConnection.HTTP_UNAUTHORIZED ->
                         if (forget(account)) Opened.SignedOut else Opened.NoAnswer
-                    reply.status == 0 || reply.status >= SERVER_ERRORS -> Opened.NoAnswer
+                    later(reply.status) -> Opened.NoAnswer
                     else -> Opened.Refused
                 }
             }
@@ -159,5 +159,9 @@ class Accounts(
 
     private companion object {
         const val SERVER_ERRORS = 500
+        const val TOO_MANY = 429
+
+        /** "Later", as the contract says: no answer, a fault, or too many asks (429) -- never a refusal (review). */
+        fun later(status: Int): Boolean = status == 0 || status == TOO_MANY || status >= SERVER_ERRORS
     }
 }

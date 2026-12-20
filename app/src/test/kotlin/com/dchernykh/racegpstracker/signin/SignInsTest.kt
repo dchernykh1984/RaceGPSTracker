@@ -337,6 +337,19 @@ class SignInsTest {
         }
 
     @Test
+    fun tooManyAsksIsLaterNotARefusal() =
+        runBlocking {
+            settings.account =
+                com.dchernykh.racegpstracker.data
+                    .Account("t-1", "Ivan")
+            server.enqueue(MockResponse(code = 429, body = ""))
+            assertEquals(Opened.NoAnswer, accounts.take(entry(9999)))
+            server.enqueue(listed(5678, 5678))
+            server.enqueue(MockResponse(code = 429, body = ""))
+            assertEquals(Listed.NoAnswer, accounts.entries()) // not "no entries": the contract's "later"
+        }
+
+    @Test
     fun signingOutTellsTheSiteAndForgetsTheTokenTheRidesStay() =
         runBlocking {
             settings.account =

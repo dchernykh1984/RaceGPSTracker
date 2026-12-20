@@ -6,7 +6,7 @@ import org.junit.Test
 
 class EntriesPaceTest {
     @Test
-    fun aReturnToTheScreenAsksAtMostAMinuteAfterAnAnswer() {
+    fun aReturnToTheScreenAsksOnceAMinuteHasPassedSinceTheLastAsk() {
         assertFalse(EntriesPace.onReturn(Answer.GOT, askedAgoMs = 59_000))
         assertTrue(EntriesPace.onReturn(Answer.GOT, askedAgoMs = 60_000))
         assertTrue(EntriesPace.onReturn(Answer.WAITING, askedAgoMs = 0)) // the first, or after a sign-out
