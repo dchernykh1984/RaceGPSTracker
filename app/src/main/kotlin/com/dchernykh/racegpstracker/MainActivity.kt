@@ -3,6 +3,7 @@ package com.dchernykh.racegpstracker
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
@@ -39,6 +40,7 @@ class MainActivity : ComponentActivity() {
     private val app by lazy { TrackerApp.of(this) }
     private val shown = mutableStateOf(Shown())
     private var starting: Long? = null
+    private var entriesAskedAt = 0L
 
     /** The agreement asked by Start: the rider's word starts the ride too. */
     private var startAgreed = false
@@ -83,7 +85,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refresh()
-        refreshEntries()
+        refreshEntries(force = false)
         lifecycleScope.launch {
             // A ride Room says records that no service records -- restarted on Android 11 and later, the
             // notice's tap --: recorded again from the screen, where the location may be had, after a break (R2).
@@ -123,6 +125,8 @@ class MainActivity : ComponentActivity() {
             while (true) {
                 delay(REFRESH_MS)
                 refresh()
+                // the site did not answer for the entries: asked again by itself, as the screen says (review)
+                if (shown.value.entries == Answer.NONE) refreshEntries(force = true)
             }
         }
     }
@@ -144,7 +148,7 @@ class MainActivity : ComponentActivity() {
                 is Opened.Ride -> rideOpened(opened)
                 is Opened.SignedIn -> {
                     note(R.string.signed_in_account)
-                    refreshEntries()
+                    refreshEntries(force = true)
                 }
                 Opened.Refused -> note(R.string.link_refused)
                 Opened.NoAnswer -> note(R.string.link_no_answer)
@@ -178,7 +182,12 @@ class MainActivity : ComponentActivity() {
      * The account's entries, asked each time the app comes to the screen and once signed in (the maintainer,
      * 2026-12-20): the one the site picks taken by itself, the others offered where it picks none.
      */
-    private fun refreshEntries() {
+    private fun refreshEntries(force: Boolean) {
+        // a return to the screen -- a permission's dialog, the battery's settings, the share sheet -- asks again only
+        // a minute after an answer came: each is a request, a ride's sending beside it on a thin link (review)
+        val now = SystemClock.elapsedRealtime()
+        if (!force && shown.value.entries == Answer.GOT && now - entriesAskedAt < ASK_ENTRIES_EVERY_MS) return
+        entriesAskedAt = now
         val account = app.settings.account
         if (account == null) {
             shown.value = shown.value.copy(account = null, choices = emptyList())
@@ -207,10 +216,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Signed out on the screen; [taken] when the site took the sign-in back, which is said (review). */
+    /**
+     * Signed out on the screen; [taken] when the site took the sign-in back, which is said -- else the sign-in's own
+     * words go with it (review).
+     */
     private fun signedOut(taken: Boolean) {
-        shown.value = shown.value.copy(account = null, choices = emptyList(), entries = Answer.WAITING)
-        if (taken) note(R.string.account_taken_back)
+        val said = if (taken) R.string.account_taken_back else null
+        shown.value = shown.value.copy(account = null, choices = emptyList(), entries = Answer.WAITING, note = said)
     }
 
     private fun note(text: Int) {
@@ -289,7 +301,7 @@ class MainActivity : ComponentActivity() {
                         Opened.NoAnswer -> note(R.string.site_no_answer)
                         else -> note(R.string.entry_refused)
                     }
-                    refreshEntries()
+                    refreshEntries(force = true)
                 }
             }
 
@@ -310,5 +322,6 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val REFRESH_MS = 30_000L
+        const val ASK_ENTRIES_EVERY_MS = 60_000L
     }
 }
