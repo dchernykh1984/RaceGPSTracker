@@ -11,6 +11,15 @@ object EntriesPace {
     const val RETURN_MS = 60_000L
     const val ON_SCREEN_MS = 300_000L
 
+    /** Whether an ask goes now: only while seen, never two at once, a return once a minute has passed (review). */
+    fun now(
+        seen: Boolean,
+        busy: Boolean,
+        force: Boolean,
+        answer: Answer,
+        askedAgoMs: Long,
+    ): Boolean = seen && !busy && (force || onReturn(answer, askedAgoMs))
+
     /** Asked on a return to the screen. */
     fun onReturn(
         answer: Answer,

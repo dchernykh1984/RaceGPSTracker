@@ -196,18 +196,14 @@ class MainActivity : ComponentActivity() {
      * 2026-12-20): the one the site picks taken by itself, the others offered where it picks none.
      */
     private fun refreshEntries(force: Boolean) {
-        // never out of sight: a tap's follow-up or a queued ask after the rider left waits for the next return (review)
-        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
-        // never two at once: one asked meanwhile -- a return, a take, a sign-in -- is asked when that one has done, an
-        // older answer landing last turned "got" back to "no answer" (review)
-        if (entriesAsking?.isActive == true) {
-            askAgain = askAgain || force
-            return
-        }
-        // a return to the screen -- a permission's dialog, the battery's settings, the share sheet -- asks again only
-        // once a minute has passed since the last ask: each is a request beside a ride's sending on a thin link
+        // never out of sight -- a tap's follow-up or a queued ask after the rider left waits for the next return --;
+        // never two at once -- one asked meanwhile is asked when that one has done: an older answer landing last
+        // turned "got" back to "no answer" --; a return asks once a minute has passed since the last ask (review)
+        val seen = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        val busy = entriesAsking?.isActive == true
+        if (seen && busy) askAgain = askAgain || force
         val now = SystemClock.elapsedRealtime()
-        if (!force && !EntriesPace.onReturn(shown.value.entries, now - entriesAskedAt)) return
+        if (!EntriesPace.now(seen, busy, force, shown.value.entries, now - entriesAskedAt)) return
         entriesAskedAt = now
         val account = app.settings.account
         if (account == null) {
