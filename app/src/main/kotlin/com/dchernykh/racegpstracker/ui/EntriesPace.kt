@@ -3,9 +3,9 @@ package com.dchernykh.racegpstracker.ui
 /**
  * When the account's entries are asked of the site (the maintainer, 2026-12-20; review): each a request beside a
  * ride's sending on a thin link, so none while the app is out of sight, none overlapping, and only as often as the
- * screen needs -- a return to it at most a minute after an answer; on it, an answer asked again every five minutes
- * (an entry registered meanwhile shows up by itself, as the screen says); while the site does not answer, on the
- * screen's half-minute tick.
+ * screen needs -- a return to it once a minute has passed since the last ask; on it, an answer asked again every five
+ * minutes (an entry registered meanwhile shows up by itself, as the screen says); while the site does not answer, on
+ * the screen's half-minute tick.
  */
 object EntriesPace {
     const val RETURN_MS = 60_000L

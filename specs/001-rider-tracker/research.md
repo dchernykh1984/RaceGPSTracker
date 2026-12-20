@@ -258,8 +258,8 @@ checked on phones in the slice that needs them.
 - **The account** (the maintainer, 2026-12-20): the "Sign in" asks the site with `account=1`, so the member gives
   the code on the site's "Allow" whatever entries there are; the code comes back with the `state` and goes, with
   the verifier, to `POST /tracker/accounts` for the account's token (kept with the member's name in the private
-  preferences, out of every backup). The app asks `GET /tracker/entries` when it comes to the screen (at most a
-  minute after an answer), every five minutes while seen, on the half-minute tick while the site does not answer --
+  preferences, out of every backup). The app asks `GET /tracker/entries` when it comes to the screen (once a minute
+  has passed since the last ask), every five minutes while seen, on the half-minute tick while the site does not answer --
   never out of sight, never two at once: the
   entry the site picks is taken by itself (`POST /tracker/entries/{entry}/key`, its answer kept as a code's is),
   where it picks none the entries not on the phone are offered to choose; a 401 signs the app out (taken back in
