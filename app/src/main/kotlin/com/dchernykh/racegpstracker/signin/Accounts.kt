@@ -7,6 +7,7 @@ import com.dchernykh.racegpstracker.data.TrackerDatabase
 import com.dchernykh.racegpstracker.net.TrackerClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -61,17 +62,24 @@ class Accounts(
                 reply.status == HttpURLConnection.HTTP_UNAUTHORIZED ->
                     if (forget(account)) Listed.SignedOut else Listed.NoAnswer
                 !reply.ok || answer == null -> Listed.NoAnswer
-                else -> listed(answer)
+                // an answer off the contract is a request that failed, not the app's end (review)
+                else -> runCatching { entriesOf(answer) }.getOrNull()?.let { listed(it, answer) } ?: Listed.NoAnswer
             }
         }
 
-    private suspend fun listed(answer: JSONObject): Listed {
+    private fun entriesOf(answer: JSONObject): List<Entry> {
         val all = answer.optJSONArray("entries") ?: JSONArray()
-        val entries = (0 until all.length()).map { entryOf(all.getJSONObject(it)) }
+        return (0 until all.length()).map { entryOf(all.getJSONObject(it)) }
+    }
+
+    private suspend fun listed(
+        entries: List<Entry>,
+        answer: JSONObject,
+    ): Listed {
         val here = entries.filter { onThisPhone(it) }.map { it.entryId }.toSet()
-        val pick = if (answer.isNull("pick")) null else answer.optLong("pick")
+        val pick = if (answer.isNull("pick")) null else entries.firstOrNull { it.entryId == answer.optLong("pick") }
         if (pick == null) return Listed.Got(entries.filter { it.entryId !in here }, null)
-        val picked = if (pick in here) null else take(pick) as? Opened.Ride
+        val picked = if (pick.entryId in here) null else take(pick) as? Opened.Ride
         return Listed.Got(emptyList(), picked)
     }
 
@@ -92,22 +100,34 @@ class Accounts(
         )
     }
 
-    /** The phone's key for one of the member's entries, kept as a ride as a code's is. */
-    suspend fun take(entry: Long): Opened =
+    /**
+     * The phone's key for one of the member's entries, kept as a ride as a code's is: one key taken at a time, a link's
+     * too, and an entry already on the phone not taken again -- two keys asked at once, the site gave the second and
+     * dropped the first, and the ride could keep the dead one (review).
+     */
+    suspend fun take(entry: Entry): Opened =
         withContext(NonCancellable + Dispatchers.IO) {
-            val account = settings.account ?: return@withContext Opened.Refused
-            val reply = client.entryKey(account.token, entry)
-            val answer = reply.json()
-            when {
-                reply.ok && answer != null -> Opened.Ride(keeper.keep(answer), agree = !keeper.agreed(answer))
-                reply.status == HttpURLConnection.HTTP_UNAUTHORIZED -> {
-                    forget(account)
-                    Opened.Refused
+            Keeper.taking.withLock {
+                val account = settings.account ?: return@withLock Opened.Refused
+                if (onThisPhone(entry)) return@withLock Opened.Here
+                val reply = client.entryKey(account.token, entry.entryId)
+                val answer = reply.json()
+                when {
+                    reply.ok && answer != null -> kept(answer)
+                    reply.status == HttpURLConnection.HTTP_UNAUTHORIZED ->
+                        if (forget(account)) Opened.SignedOut else Opened.NoAnswer
+                    reply.status == 0 || reply.status >= SERVER_ERRORS -> Opened.NoAnswer
+                    else -> Opened.Refused
                 }
-                reply.status == 0 || reply.status >= SERVER_ERRORS -> Opened.NoAnswer
-                else -> Opened.Refused
             }
         }
+
+    /** The key's answer kept as a ride; one off the contract a request that failed (review). */
+    private suspend fun kept(answer: JSONObject): Opened =
+        runCatching {
+            val agree = !keeper.agreed(answer)
+            Opened.Ride(keeper.keep(answer), agree)
+        }.getOrDefault(Opened.NoAnswer)
 
     /** The app signs out of the account, telling the site when it answers; the rides and their keys stay. */
     suspend fun signOut() {

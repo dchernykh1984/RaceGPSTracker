@@ -22,6 +22,8 @@
     <string name="choose_event">Жазу үшін іс-шараны таңдаңыз:</string>
     <string name="no_entries">Сізде трек бойынша хронометражы бар іс-шараларға өтінім жоқ. Сайтта осындай іс-шараға тіркеліңіз — ол мұнда өзі пайда болады.</string>
     <string name="entry_refused">Бұл өтінім бойынша жазу енді мүмкін емес: оны сайтта тексеріңіз.</string>
+    <string name="site_no_answer">Сайт жауап бермеді: байланыс болғанда қайталап көріңіз.</string>
+    <string name="account_taken_back">Бұл телефон сайтта тіркелгіңізден шығарылды: қайта кіріңіз.</string>
     <string name="agree_title">Сіздің қай жерде екеніңізді кім көреді</string>
     <string name="agree">Келісу</string>
     <string name="not_now">Қазір емес</string>
