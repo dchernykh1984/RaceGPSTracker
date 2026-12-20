@@ -135,8 +135,14 @@ fun TrackerScreen(
             if (shown.battery >= 0) Text(stringResource(R.string.battery, shown.battery))
             Text(stringResource(R.string.power_bank), style = MaterialTheme.typography.bodySmall)
         }
-        // the entries to choose above the rides: a season of rides on the phone pushed them below the fold (review)
-        Choices(shown.choices, language, actions)
+        // the entries to choose above the rides: a season of rides on the phone pushed them below the fold; one on
+        // the phone already -- a link's meanwhile, an answer older than a take -- is offered no more (review)
+        val onPhone =
+            shown.rides
+                .filter { it.blocked != Blocked.KEY_GONE }
+                .map { it.eventId to it.entryId }
+                .toSet()
+        Choices(shown.choices.filter { (it.eventId to it.entryId) !in onPhone }, language, actions)
         shown.rides.forEach { RideCard(it, shown.counts[it.id], shown.now, language, actions) }
         if (shown.rides.isEmpty() && shown.choices.isEmpty()) {
             // signed in, "no entries" only once the site said so: offline it is not (review)

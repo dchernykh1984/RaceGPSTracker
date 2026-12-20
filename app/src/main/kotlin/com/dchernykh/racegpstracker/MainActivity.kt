@@ -13,6 +13,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.record.RecordingService
@@ -22,10 +23,12 @@ import com.dchernykh.racegpstracker.signin.Listed
 import com.dchernykh.racegpstracker.signin.Opened
 import com.dchernykh.racegpstracker.ui.Actions
 import com.dchernykh.racegpstracker.ui.Answer
+import com.dchernykh.racegpstracker.ui.EntriesPace
 import com.dchernykh.racegpstracker.ui.Shown
 import com.dchernykh.racegpstracker.ui.SystemSettings
 import com.dchernykh.racegpstracker.ui.TrackerScreen
 import com.dchernykh.racegpstracker.ui.Warning
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
@@ -41,6 +44,7 @@ class MainActivity : ComponentActivity() {
     private val shown = mutableStateOf(Shown())
     private var starting: Long? = null
     private var entriesAskedAt = 0L
+    private var entriesAsking: Job? = null
 
     /** The agreement asked by Start: the rider's word starts the ride too. */
     private var startAgreed = false
@@ -125,8 +129,13 @@ class MainActivity : ComponentActivity() {
             while (true) {
                 delay(REFRESH_MS)
                 refresh()
-                // the site did not answer for the entries: asked again by itself, as the screen says (review)
-                if (shown.value.entries == Answer.NONE) refreshEntries(force = true)
+                // asked again by itself while seen: the site's silence on the tick, an answer every five minutes;
+                // never out of sight, never two at once (review)
+                val seen = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+                val ago = SystemClock.elapsedRealtime() - entriesAskedAt
+                if (EntriesPace.onTick(shown.value.entries, ago, seen, entriesAsking?.isActive == true)) {
+                    refreshEntries(force = true)
+                }
             }
         }
     }
@@ -186,7 +195,7 @@ class MainActivity : ComponentActivity() {
         // a return to the screen -- a permission's dialog, the battery's settings, the share sheet -- asks again only
         // a minute after an answer came: each is a request, a ride's sending beside it on a thin link (review)
         val now = SystemClock.elapsedRealtime()
-        if (!force && shown.value.entries == Answer.GOT && now - entriesAskedAt < ASK_ENTRIES_EVERY_MS) return
+        if (!force && !EntriesPace.onReturn(shown.value.entries, now - entriesAskedAt)) return
         entriesAskedAt = now
         val account = app.settings.account
         if (account == null) {
@@ -195,25 +204,26 @@ class MainActivity : ComponentActivity() {
         }
         // signed in is said at once, before the site answers: "Sign in" showed till then, and a tap began another
         shown.value = shown.value.copy(account = account.name)
-        lifecycleScope.launch {
-            when (val listed = app.accounts.entries()) {
-                is Listed.Got -> {
-                    // signed out meanwhile: a late answer offers nothing under "Sign in" (review)
-                    val still = app.settings.account
-                    shown.value =
-                        if (still == null) {
-                            shown.value.copy(account = null, choices = emptyList())
-                        } else {
-                            shown.value.copy(account = still.name, choices = listed.choices, entries = Answer.GOT)
-                        }
-                    listed.picked?.let { rideOpened(it) }
+        entriesAsking =
+            lifecycleScope.launch {
+                when (val listed = app.accounts.entries()) {
+                    is Listed.Got -> {
+                        // signed out meanwhile: a late answer offers nothing under "Sign in" (review)
+                        val still = app.settings.account
+                        shown.value =
+                            if (still == null) {
+                                shown.value.copy(account = null, choices = emptyList())
+                            } else {
+                                shown.value.copy(account = still.name, choices = listed.choices, entries = Answer.GOT)
+                            }
+                        listed.picked?.let { rideOpened(it) }
+                    }
+                    Listed.SignedOut -> signedOut(taken = shown.value.account != null)
+                    Listed.NoAnswer ->
+                        shown.value =
+                            shown.value.copy(account = app.settings.account?.name, entries = Answer.NONE)
                 }
-                Listed.SignedOut -> signedOut(taken = shown.value.account != null)
-                Listed.NoAnswer ->
-                    shown.value =
-                        shown.value.copy(account = app.settings.account?.name, entries = Answer.NONE)
             }
-        }
     }
 
     /**
@@ -322,6 +332,5 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val REFRESH_MS = 30_000L
-        const val ASK_ENTRIES_EVERY_MS = 60_000L
     }
 }

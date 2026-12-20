@@ -147,4 +147,12 @@ class TrackerScreenTest {
         state.value = state.value.copy(entries = Answer.GOT)
         rule.onNodeWithText(text(R.string.no_entries)).assertIsDisplayed()
     }
+
+    @Test
+    fun anEntryAlreadyOnThePhoneIsOfferedNoMore() {
+        val entry = Entry(9, 1, """{"en": "Brevet"}""", "2026-12-20", "Ivan", "7")
+        val ride = Ride(eventId = 1, entryId = 9, key = "k", titles = """{"en": "Brevet"}""", firstDay = "2026-12-20")
+        show(Shown(account = "Ivan", rides = listOf(ride), choices = listOf(entry)))
+        rule.onNodeWithText(text(R.string.choose_event)).assertDoesNotExist()
+    }
 }
