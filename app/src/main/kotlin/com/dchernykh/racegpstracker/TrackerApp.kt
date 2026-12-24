@@ -16,6 +16,7 @@ import com.dchernykh.racegpstracker.file.TrackStore
 import com.dchernykh.racegpstracker.net.TrackerClient
 import com.dchernykh.racegpstracker.record.Notices
 import com.dchernykh.racegpstracker.record.Recorder
+import com.dchernykh.racegpstracker.record.RecordingService
 import com.dchernykh.racegpstracker.send.Cutter
 import com.dchernykh.racegpstracker.send.Exchanges
 import com.dchernykh.racegpstracker.send.HelpCalls
@@ -39,7 +40,12 @@ class TrackerApp : Application() {
     val networks: Networks by lazy { Networks(this) }
     val sender: Sender by lazy {
         Sender(db, exchanges, client, PhoneLink(networks), SystemClock::elapsedRealtime) { settings.now() }
-            .apply { linkHeard = { help.linkBack() } }
+            .apply {
+                linkHeard = {
+                    help.linkBack()
+                    RecordingService.tick() // this pass's calls went before the track: another, no fix may bring one
+                }
+            }
     }
     val signIns: SignIns by lazy { SignIns(db, settings, client, BuildConfig.SITE_URL) }
     val accounts: Accounts by lazy { Accounts(db, settings, client) }

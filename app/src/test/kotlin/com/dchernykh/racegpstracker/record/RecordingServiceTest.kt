@@ -21,6 +21,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.shadows.ShadowNetwork
+import org.robolectric.shadows.ShadowPowerManager
 
 @RunWith(RobolectricTestRunner::class)
 class RecordingServiceTest {
@@ -60,6 +61,14 @@ class RecordingServiceTest {
                 .help.back
                 .get(),
         )
+    }
+
+    @Test
+    fun theTracksAnswerAfterAFailureAsksForAPassTheWaitingCallGoesIn() {
+        service = Robolectric.buildService(RecordingService::class.java, Intent()).create()
+        TrackerApp.of(app).sender.linkHeard()
+        // held from the asking until the pass, which goes on the main thread this test holds, is over
+        assertTrue(ShadowPowerManager.getLatestWakeLock()?.isHeld == true)
     }
 
     @Test
