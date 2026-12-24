@@ -56,6 +56,8 @@ walk for ten minutes: the app holds a position for every interval of that time.
    start and leads to the setting.
 4. **Given** a tap on "End" while recording, **Then** the app asks before it ends: "End" stands where "Start"
    did, and a second tap on "Start" or a wet screen must not end the ride unseen.
+5. **Given** a tap on "Start" on a day that is not the event's, **Then** the app names the event's day and asks
+   whether to record anyway (the maintainer, 2026-12-24): what is recorded then does not count.
 
 ---
 

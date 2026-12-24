@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.data.RideState
+import com.dchernykh.racegpstracker.data.Rides
 import com.dchernykh.racegpstracker.record.RecordingService
 import com.dchernykh.racegpstracker.ui.SystemSettings
 import kotlinx.coroutines.runBlocking
@@ -52,6 +53,7 @@ class AgreeThenStartTest {
                         entryId = 2,
                         key = "k",
                         titles = """{"en": "Test race"}""",
+                        firstDay = Rides.day(System.currentTimeMillis()), // on another day Start asks first
                         whoSees = "The judges",
                     ),
                 )

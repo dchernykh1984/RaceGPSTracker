@@ -31,6 +31,7 @@
     <string name="agree_needed">Пока вы не согласитесь, ничего не отправляется.</string>
     <string name="start">Старт</string>
     <string name="end">Завершить</string>
+    <string name="start_other_day">Мероприятие %1$s. Всё равно записать?</string>
     <string name="end_confirm">Завершить запись?</string>
     <string name="go_on">Продолжить запись</string>
     <string name="share">Поделиться файлом</string>

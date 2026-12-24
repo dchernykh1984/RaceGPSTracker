@@ -24,6 +24,7 @@ import com.dchernykh.racegpstracker.data.HelpCall
 import com.dchernykh.racegpstracker.data.PieceCode
 import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.data.RideState
+import com.dchernykh.racegpstracker.data.Rides
 import com.dchernykh.racegpstracker.signin.Entry
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -40,12 +41,15 @@ class TrackerScreenTest {
     private var taken: Entry? = null
     private var signedOut = 0
     private var ended = 0
+    private var started = 0
 
     private val actions =
         object : Actions {
             override fun signIn() = Unit
 
-            override fun start(ride: Ride) = Unit
+            override fun start(ride: Ride) {
+                started++
+            }
 
             override fun end(ride: Ride) {
                 ended++
@@ -225,6 +229,26 @@ class TrackerScreenTest {
         rule.onNode(hasText(text(R.string.end)) and hasAnyAncestor(isDialog())).performClick()
         assertEquals(1, ended)
         rule.onNodeWithText(text(R.string.end_confirm)).assertDoesNotExist()
+    }
+
+    @Test
+    fun startAsksOnADayThatIsNotTheEvents() {
+        val day = 86_400_000L
+        val now = System.currentTimeMillis()
+        val coming = ridden(RideState.WAITING).copy(firstDay = Rides.day(now + 9 * day), endsAt = now + 10 * day)
+        val state = mutableStateOf(Shown(rides = listOf(coming), now = now))
+        rule.setContent { MaterialTheme { TrackerScreen(state.value, "en", "0.0.0", actions) } }
+        val question = context.getString(R.string.start_other_day, dayInWords(coming.firstDay, "en"))
+        rule.onNodeWithText(text(R.string.start)).performClick()
+        rule.onNodeWithText(question).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.cancel)).performClick()
+        assertEquals(0, started)
+        rule.onNodeWithText(text(R.string.start)).performClick()
+        rule.onNode(hasText(text(R.string.start)) and hasAnyAncestor(isDialog())).performClick()
+        assertEquals(1, started)
+        state.value = state.value.copy(rides = listOf(coming.copy(firstDay = Rides.day(now))))
+        rule.onNodeWithText(text(R.string.start)).performClick() // its own day: at once
+        assertEquals(2, started)
     }
 
     @Test

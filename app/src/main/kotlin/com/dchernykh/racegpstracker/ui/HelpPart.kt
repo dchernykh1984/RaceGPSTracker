@@ -9,11 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,17 +67,13 @@ internal fun HelpPart(send: () -> Unit) {
     }
     Text(stringResource(R.string.help_not_replace, Words.EMERGENCY), modifier = Modifier.padding(vertical = 8.dp))
     if (confirming) {
-        AlertDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text(stringResource(R.string.help_confirm)) },
-            text = { Text(stringResource(R.string.help_not_replace, Words.EMERGENCY)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirming = false
-                    send()
-                }) { Text(stringResource(R.string.help_send)) }
-            },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) } },
+        Question(
+            stringResource(R.string.help_confirm),
+            yes = R.string.help_send,
+            no = R.string.cancel,
+            text = stringResource(R.string.help_not_replace, Words.EMERGENCY),
+            close = { confirming = false },
+            sure = send,
         )
     }
 }

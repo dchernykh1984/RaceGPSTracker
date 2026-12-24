@@ -32,6 +32,7 @@
     <string name="agree_needed">Nothing is sent until you agree.</string>
     <string name="start">Start</string>
     <string name="end">End</string>
+    <string name="start_other_day">The event is on %1$s. Record anyway?</string>
     <string name="end_confirm">End the recording?</string>
     <string name="go_on">Go on recording</string>
     <string name="share">Share the file</string>
