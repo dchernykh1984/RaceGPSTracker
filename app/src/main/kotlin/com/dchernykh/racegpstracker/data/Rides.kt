@@ -72,14 +72,14 @@ object Rides {
             .filter { it.blocked == Blocked.KEY_GONE }
             .mapNotNull { end(db, it.id, now) }
 
-    /**
-     * Whether the event's end has passed at moment [t], by the satellites' time or the clock set
-     * right: only an end the site gave since this Start counts (R2).
-     */
+    /** The event's end as far as it counts: while the ride records, only one the site gave since its Start (R2). */
+    fun endOf(ride: Ride): Long? = ride.endsAt.takeIf { ride.endsKnown || ride.state != RideState.RECORDING }
+
+    /** Whether the event's end has passed at moment [t], by the satellites' time or the clock set right. */
     fun past(
         ride: Ride,
         t: Long,
-    ): Boolean = ride.state == RideState.RECORDING && ride.endsKnown && ride.endsAt != null && t >= ride.endsAt
+    ): Boolean = ride.state == RideState.RECORDING && endOf(ride)?.let { t >= it } == true
 
     /** Whether [today] and [now] fall in the event's days, as far as the phone knows them. */
     fun onItsDays(

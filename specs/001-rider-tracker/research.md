@@ -277,7 +277,8 @@ checked on phones in the slice that needs them.
   own id -- a call that cannot be written there, the storage full, is kept in memory and sent all the same, the
   screen saying so --, and a sender of its own sends it at once, beside a piece in flight.
   - **Which key**: the key of the ride recording, else of the ride whose event is today, else the newest key still
-    good; with none, the screen says the call reaches no one and names the emergency number. So does a call whose
+    good, its event not over by more than a day -- the call would never go; with none, the screen says the call
+    reaches no one and names the emergency number. So does a call whose
     key the site answers 401 or 403 -- under a 403 the call is still tried at its own pace (R4), as an editor may
     undo the rejection.
   - **Recording or not**: when the service is not running, the press -- the app on screen -- starts it for the call
@@ -287,7 +288,7 @@ checked on phones in the slice that needs them.
     says `received` (or answers 403: the call then goes every five minutes, by the alarm, the lock let go), and sends the call in a request of its own with the newest
     position until then; afterwards every five minutes, by an alarm allowed while idle (in Doze as often as Doze
     allows), until it says `answered` -- or, called off, `called_off`: the call settled --, at most until a day after
-    the event's end; then the service for the call alone stops. Every press also enqueues a WorkManager work
+    the event's end -- for a ride that records, an end the site gave since its Start (R2) --; then the service for the call alone stops. Every press also enqueues a WorkManager work
     for the call -- before Start and after `whole` alike, so a call outlives a killed process and a refused restart,
     and after a reboot it is enqueued again at the phone's start. Its first run is expedited, with
     `OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST` (a spent quota delays it, never drops it); on Android 7-11
