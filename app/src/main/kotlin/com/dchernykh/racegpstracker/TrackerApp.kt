@@ -39,6 +39,7 @@ class TrackerApp : Application() {
     val networks: Networks by lazy { Networks(this) }
     val sender: Sender by lazy {
         Sender(db, exchanges, client, PhoneLink(networks), SystemClock::elapsedRealtime) { settings.now() }
+            .apply { linkHeard = { help.linkBack() } }
     }
     val signIns: SignIns by lazy { SignIns(db, settings, client, BuildConfig.SITE_URL) }
     val accounts: Accounts by lazy { Accounts(db, settings, client) }

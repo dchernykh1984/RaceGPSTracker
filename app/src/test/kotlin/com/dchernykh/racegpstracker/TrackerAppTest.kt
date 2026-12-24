@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -28,6 +29,12 @@ class TrackerAppTest {
     @Test
     @Config(qualifiers = "kk")
     fun aKazakhScreenAsksTheSiteInKazakh() = assertEquals("kk", app.language())
+
+    @Test
+    fun theTracksAnswerAfterAFailureSendsACallAtOnceToo() {
+        app.sender.linkHeard()
+        assertTrue(app.help.back.get())
+    }
 
     @Test
     @Config(qualifiers = "fr")

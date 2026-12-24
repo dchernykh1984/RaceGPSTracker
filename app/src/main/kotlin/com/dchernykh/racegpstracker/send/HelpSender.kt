@@ -2,6 +2,7 @@ package com.dchernykh.racegpstracker.send
 
 import android.database.sqlite.SQLiteFullException
 import android.net.Network
+import androidx.annotation.VisibleForTesting
 import com.dchernykh.racegpstracker.data.Blocked
 import com.dchernykh.racegpstracker.data.HelpCall
 import com.dchernykh.racegpstracker.data.Ride
@@ -30,9 +31,11 @@ class HelpSender(
     private val elapsed = calls.elapsed
     private val clock = calls.clock
     private val boot = calls.boot
-    private val back = AtomicBoolean()
 
-    /** The system's word that a link is back: the next pass sends what the site has not heard yet at once. */
+    @VisibleForTesting
+    internal val back = AtomicBoolean()
+
+    /** A link is back: the next pass sends what the site has not heard yet at once. */
     fun linkBack() = back.set(true)
 
     /** Each call that is due sent once; the moment the earliest next one is, or null when none is left. */

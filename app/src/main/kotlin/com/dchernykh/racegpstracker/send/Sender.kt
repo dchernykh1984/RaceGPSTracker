@@ -58,6 +58,9 @@ class Sender(
     private val paces = ConcurrentHashMap<Long, Pace>()
     private val lock = Mutex() // the service's loop and the after-ride work never send at once
 
+    /** Told of an answer after a failure: the link works again, though the system may never have called it gone. */
+    var linkHeard: () -> Unit = {}
+
     fun pace(rideId: Long): Pace = paces.getOrPut(rideId) { Pace() }
 
     /** Rides with something to say: recording, or ended and not yet settled, with a key that lives. */
@@ -129,6 +132,7 @@ class Sender(
         val started = elapsed()
         val reply = link.send(client, ride.key, request.body, constrained, network)
         val outcome = exchanges.apply(ride.id, request, reply, clock())
+        if (pace.failing && outcome != Outcome.Failed) linkHeard()
         val now = elapsed()
         pace.after(outcome, now, now - started, recording, constrained)
     }

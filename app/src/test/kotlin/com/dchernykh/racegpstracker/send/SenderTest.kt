@@ -101,6 +101,28 @@ class SenderTest {
         }
 
     @Test
+    fun anAnswerAfterAFailureIsALinkBackOnceForACallThatWaits() =
+        runBlocking {
+            var heard = 0
+            sender.linkHeard = { heard++ }
+            db.rides().insert(ride(state = RideState.RECORDING))
+            val answer = reply
+            sender.tick()
+            assertEquals(0, heard) // nothing failed before it
+            reply = Reply.NONE // the signal weak, the network still called connected
+            elapsed += Pace.EVERY_MS
+            sender.tick()
+            assertEquals(0, heard)
+            reply = answer
+            repeat(2) {
+                elapsed += Pace.EVERY_MS
+                sender.tick()
+            }
+            assertEquals(4, sent.size)
+            assertEquals(1, heard)
+        }
+
+    @Test
     fun aFailedRequestWaitsAndTheLinkComingBackCutsTheWait() =
         runBlocking {
             db.rides().insert(ride(state = RideState.RECORDING))

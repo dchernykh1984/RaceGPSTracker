@@ -295,9 +295,12 @@ checked on phones in the slice that needs them.
     (every minute until `received`, every five minutes after, each run ending with success and enqueuing the next),
     never WorkManager's own backoff, and sends nothing when the call's service tried the call within the last minute
     (the call's `last_try_at`), so the two never send it twice a minute; a call's requests never follow R4's pause
-    for a failed request, and the system's word that a link is back sends a call the site has not yet received at
-    once, before the track's pieces: in a gorge the link may be there for seconds. A work takes no fix -- the app has no background location --: it sends the place kept
-    with the call or the newest position in Room, whichever is newer. In Doze a plain work waits for the system's
+    for a failed request, and a link that is back sends a call the site has not yet received at once, before the
+    track's pieces: in a gorge the link may be there for seconds. The link is back by the system's word -- a network
+    that comes, or a mobile one suspended without signal that has it again (Android 9 and later say so) -- or, where
+    the system never called it gone, by the track's first answer after a failure. A work takes no fix -- the app has
+    no background location --: it sends the place kept with the call or the newest position in Room, whichever is
+    newer. In Doze a plain work waits for the system's
     maintenance window unless the app is let off battery optimisation, which the app therefore asks for when a key
     is first taken (R2) -- to prove with a still phone and the screen off.
   - **Its place**: the newest fix if it is under a minute old, else the one the service takes, else the best the

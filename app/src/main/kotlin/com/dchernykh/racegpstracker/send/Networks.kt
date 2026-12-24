@@ -30,16 +30,32 @@ class Networks(
             capabilities.hasTransport(NetworkCapabilities.TRANSPORT_SATELLITE)
     }
 
-    /** [back] when a link comes; the returned function stops listening. */
+    /** [back] when a link comes, or has its signal again; the returned function stops listening. */
     fun watch(back: () -> Unit): () -> Unit {
         val callback =
             object : ConnectivityManager.NetworkCallback() {
+                private val suspended = mutableSetOf<Network>()
+
                 override fun onAvailable(network: Network) {
                     seen = network
                     back()
                 }
 
+                /** A mobile network out of signal is suspended, not lost: it comes back with no [onAvailable]. */
+                override fun onCapabilitiesChanged(
+                    network: Network,
+                    capabilities: NetworkCapabilities,
+                ) {
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return // not said before Android 9
+                    if (!capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED)) {
+                        suspended += network
+                    } else if (suspended.remove(network)) {
+                        back()
+                    }
+                }
+
                 override fun onLost(network: Network) {
+                    suspended -= network
                     if (seen == network) seen = null
                 }
             }
