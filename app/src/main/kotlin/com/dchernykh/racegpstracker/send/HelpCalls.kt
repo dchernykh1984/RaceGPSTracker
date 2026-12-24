@@ -188,7 +188,7 @@ class HelpCalls(
             call: HelpCall,
             ride: Ride?,
             now: Long,
-        ): Boolean = now > (ride?.endsAt ?: call.t) + DAY_MS
+        ): Boolean = now > (ride?.let(Rides::endOf) ?: call.t) + DAY_MS
 
         /**
          * Under a minute old at the press: by elapsed realtime, or -- the phone restarted since, its
@@ -230,7 +230,8 @@ class HelpCalls(
         /**
          * Which key a call goes with (R7): the ride recording, else the one whose event is on
          * [today], else the newest whose key is still good -- of the rides the rider agreed to be
-         * seen in, as nothing is sent without it (FR-002); null when none.
+         * seen in, as nothing is sent without it (FR-002), and whose event is not over by more than a
+         * day: a call with it would be neither sent nor shown ([over]); null when none.
          */
         fun keyRide(
             rides: List<Ride>,
@@ -240,7 +241,10 @@ class HelpCalls(
             val good =
                 rides
                     .filter {
-                        it.agreed && it.key.isNotBlank() && it.blocked != Blocked.KEY_GONE
+                        it.agreed &&
+                            it.key.isNotBlank() &&
+                            it.blocked != Blocked.KEY_GONE &&
+                            now <= (Rides.endOf(it) ?: now) + DAY_MS
                     }.sortedByDescending { it.id }
             return good.firstOrNull { it.state == RideState.RECORDING }
                 ?: good.firstOrNull { Rides.onItsDays(it, today, now) }

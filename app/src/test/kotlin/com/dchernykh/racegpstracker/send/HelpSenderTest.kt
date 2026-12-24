@@ -312,6 +312,27 @@ class HelpSenderTest {
         }
 
     @Test
+    fun aRideThatRecordsAfterTheEndThePhoneKnewSendsItsCall() =
+        runBlocking {
+            // put off, and Start pressed on the new day before the site could say the new end
+            val late = ride(state = RideState.RECORDING, endsAt = clock - HelpCalls.DAY_MS - 1).copy(agreed = true)
+            val rideId = db.rides().insert(late)
+            val ride = HelpCalls.keyRide(db.rides().all(), "2026-12-20", clock)!!
+            assertEquals(rideId, ride.id)
+            calls.press(ride, clock, elapsed, null)
+            help.tick()
+            assertEquals(1, sent.size)
+        }
+
+    @Test
+    fun aCallMoreThanADayAfterTheLastEventsEndHasNoKeyAndTheScreenSaysSo() {
+        val end = clock - HelpCalls.DAY_MS
+        val over = ride(state = RideState.ENDED, endsAt = end - 1).copy(id = 1, agreed = true)
+        assertNull(HelpCalls.keyRide(listOf(over), "2026-12-20", clock))
+        assertEquals(1L, HelpCalls.keyRide(listOf(over.copy(endsAt = end)), "2026-12-20", clock)?.id)
+    }
+
+    @Test
     fun aCallGoesWithTheRideRecordingElseTodaysElseTheNewestGoodKeyTheRiderAgreedFor() {
         val old = ride(entryId = 1).copy(id = 1, firstDay = "2026-11-01", agreed = true)
         val today = ride(entryId = 2).copy(id = 2, firstDay = "2026-12-20", endsAt = clock + 1, agreed = true)
