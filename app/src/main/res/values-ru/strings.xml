@@ -60,7 +60,7 @@
     <string name="help_send">Отправить</string>
     <string name="cancel">Отмена</string>
     <string name="help_not_replace">Вызов не заменяет экстренную службу: звоните %1$s</string>
-    <string name="help_no_one">Вызов никуда не уйдёт: на этом телефоне нет мероприятия, где вы согласились быть видны. Звоните %1$s</string>
+    <string name="help_no_one">Вызов никуда не уйдёт: мероприятие, где вы согласились быть видны, закончилось или его нет на этом телефоне. Звоните %1$s</string>
     <string name="help_memory">Память заполнена: вызов хранится только в оперативной памяти и отправляется, пока приложение работает</string>
     <string name="help_waiting">Вызов: ещё не доставлен</string>
     <string name="help_delivered">Вызов: доставлен</string>
