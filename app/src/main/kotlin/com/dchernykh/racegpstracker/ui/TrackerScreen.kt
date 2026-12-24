@@ -237,9 +237,7 @@ private fun RideCard(
                 Words.minutesAgo(ride, now)?.let { stringResource(R.string.last_answer, it) }
                     ?: stringResource(R.string.no_answer_yet),
             )
-            (Words.blocked(ride, now) ?: Words.later(counts?.later))?.let {
-                Text(stringResource(it), color = MaterialTheme.colorScheme.error)
-            }
+            reasons(ride, counts, now).forEach { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
             when {
                 ride.whole -> wholeWords(counts)?.let { Text(stringResource(it)) }
                 ride.state == RideState.ENDED -> Text(stringResource(R.string.sending_on))

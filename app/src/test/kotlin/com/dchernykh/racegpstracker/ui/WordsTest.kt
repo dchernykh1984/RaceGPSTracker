@@ -59,6 +59,17 @@ class WordsTest {
     }
 
     @Test
+    fun aKeyTakenBackDoesNotHideWhyAWholeTracksPartIsKeptForLater() {
+        val counts = Counts(recorded = 9, sent = 6, newest = null, later = PieceCode.OUTSIDE_DAYS)
+        val whole = ride(state = RideState.ENDED).copy(blocked = Blocked.KEY_GONE, whole = true, endsAt = 1_000)
+        assertEquals(listOf(R.string.blocked_key_gone, R.string.later_outside_days), reasons(whole, counts, 5))
+        assertEquals(listOf(R.string.later_outside_days), reasons(whole, counts, 1_001)) // over by itself
+        // not whole: the key alone holds it, whatever the site said before
+        assertEquals(listOf(R.string.blocked_key_gone), reasons(whole.copy(whole = false), counts, 5))
+        assertEquals(emptyList<Int>(), reasons(ride(), null, 5))
+    }
+
+    @Test
     fun aTrackIsCalledWholeOnlyWhenNothingWaitsElseItsRestWhereThereIsAny() {
         assertEquals(R.string.whole, wholeWords(null))
         assertEquals(R.string.whole, wholeWords(Counts(93, 93, null)))

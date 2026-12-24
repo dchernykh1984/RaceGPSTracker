@@ -22,6 +22,17 @@ fun wholeWords(counts: Counts?): Int? =
         else -> null
     }
 
+/** Why sending waits, a line each: the refusal of the key or the entry, and what the site keeps for later and why --
+ *  beside a refusal only of a whole track, whose other pieces are there: its "rest" says so (US2). */
+fun reasons(
+    ride: Ride,
+    counts: Counts?,
+    now: Long,
+): List<Int> {
+    val refusal = Words.blocked(ride, now)
+    return listOfNotNull(refusal, Words.later(counts?.later).takeIf { refusal == null || ride.whole })
+}
+
 /** What the screen says of a ride and a call (FR-013, FR-014, FR-015), apart from drawing it. */
 object Words {
     /** The emergency number the screen names: Android gives the phone's own list only with another permission. */
