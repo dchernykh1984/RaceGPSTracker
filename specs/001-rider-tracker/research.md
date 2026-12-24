@@ -279,7 +279,7 @@ checked on phones in the slice that needs them.
   own id -- a call that cannot be written there, the storage full, is kept in memory and sent all the same, the
   screen saying so --, and a sender of its own sends it at once, beside a piece in flight.
   - **Which key**: the key of the ride recording, else of the ride whose event is today, else the newest key still
-    good, its event not over by more than a day -- the call would never go; with none, the screen says the call
+    good, its event not over by more than a day -- later its judges look at no map; with none, the screen says the call
     reaches no one and names the emergency number. So does a call whose
     key the site answers 401 or 403 -- under a 403 the call is still tried at its own pace (R4), as an editor may
     undo the rejection.

@@ -233,7 +233,7 @@ class HelpCalls(
          * Which key a call goes with (R7): the ride recording, else the one whose event is on
          * [today], else the newest whose key is still good -- of the rides the rider agreed to be
          * seen in, as nothing is sent without it (FR-002), and whose event is not over by more than a
-         * day: a call with it would be neither sent nor shown ([over]); null when none.
+         * day: later its judges look at no map; null when none.
          */
         fun keyRide(
             rides: List<Ride>,
