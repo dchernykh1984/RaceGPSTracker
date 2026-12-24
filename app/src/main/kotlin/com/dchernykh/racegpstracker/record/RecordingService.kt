@@ -73,6 +73,7 @@ class RecordingService : LifecycleService() {
         lifecycleScope.launch(Dispatchers.IO) { send(app) }
         unwatch =
             app.networks.watch {
+                app.help.linkBack()
                 app.sender.linkBack()
                 ticks.trySend(Unit)
             }
