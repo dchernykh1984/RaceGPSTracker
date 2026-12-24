@@ -44,7 +44,7 @@ class HelpSender(
             val linkBack = back.getAndSet(false)
             var earliest: Long? = null
             for ((call, ride) in calls.open()) {
-                val now = due(call, ride) <= elapsed() || (linkBack && unheard(call, ride))
+                val now = due(call, ride) <= elapsed() || (linkBack && unheard(call))
                 val next = if (now) send(call, ride, network) else call
                 val after = db.rides().get(ride.id) ?: continue
                 if (!HelpCalls.settled(next, after, clock())) {
@@ -130,12 +130,9 @@ class HelpSender(
         fun pause(
             call: HelpCall,
             ride: Ride,
-        ): Long = if (unheard(call, ride)) HelpCalls.MINUTE_MS else FIVE_MINUTES_MS
+        ): Long = if (unheard(call) && ride.blocked != Blocked.ENTRY_REJECTED) HelpCalls.MINUTE_MS else FIVE_MINUTES_MS
 
-        /** The site has not yet the call, or its calling off, and takes it: not under a 403. */
-        private fun unheard(
-            call: HelpCall,
-            ride: Ride,
-        ) = (!call.received || (call.calledOff && !call.offReceived)) && ride.blocked != Blocked.ENTRY_REJECTED
+        /** The site has not yet the call, or its calling off. */
+        private fun unheard(call: HelpCall) = !call.received || (call.calledOff && !call.offReceived)
     }
 }
