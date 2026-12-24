@@ -170,8 +170,7 @@ class HelpCalls(
             )
 
         /**
-         * Answered, called off and told, its key gone, or a day past the event's end -- the press's,
-         * the end unknown --: nothing more to send.
+         * Answered, called off and told, its key gone, or [over]: nothing more to send.
          */
         fun settled(
             call: HelpCall,
@@ -181,7 +180,14 @@ class HelpCalls(
             call.answered ||
                 (call.calledOff && call.offReceived) ||
                 ride.blocked == Blocked.KEY_GONE ||
-                now > (ride.endsAt ?: call.t) + DAY_MS
+                over(call, ride, now)
+
+        /** A day past the event's end, or the press where the end is not known: sent and shown no more. */
+        fun over(
+            call: HelpCall,
+            ride: Ride?,
+            now: Long,
+        ): Boolean = now > (ride?.endsAt ?: call.t) + DAY_MS
 
         /**
          * Under a minute old at the press: by elapsed realtime, or -- the phone restarted since, its

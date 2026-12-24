@@ -50,6 +50,20 @@ class WordsTest {
     }
 
     @Test
+    fun anEventOverWithNothingMoreToSendIsPast() {
+        val whole = ride(state = RideState.ENDED).copy(whole = true, endsAt = 1_000)
+        val sent = Counts(recorded = 9, sent = 9, newest = 5)
+        assertTrue(past(whole, sent, 1_001))
+        assertFalse(past(whole, sent, 1_000)) // its last day still
+        val sending = whole.copy(whole = false)
+        assertFalse(past(sending, sent.copy(sent = 3), 1_001)) // the app must stay until the site has the track
+        assertTrue(past(sending.copy(blocked = Blocked.KEY_GONE), sent.copy(sent = 3), 1_001)) // it never will
+        assertTrue(past(ride().copy(endsAt = 1_000), Counts(0, 0, null), 1_001)) // never started
+        assertFalse(past(whole.copy(state = RideState.RECORDING), sent, 1_001))
+        assertFalse(past(whole.copy(endsAt = null), sent, 1_001))
+    }
+
+    @Test
     fun theSitesReasonToKeepAPieceForLaterIsSaidAMomentsIsNot() {
         assertEquals(R.string.later_outside_days, Words.later("outside_days"))
         assertEquals(R.string.later_tracking_off, Words.later("tracking_off"))

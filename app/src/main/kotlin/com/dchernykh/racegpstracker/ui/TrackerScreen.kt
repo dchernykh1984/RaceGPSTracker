@@ -1,20 +1,15 @@
 package com.dchernykh.racegpstracker.ui
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -27,14 +22,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.dchernykh.racegpstracker.R
@@ -44,7 +39,7 @@ import com.dchernykh.racegpstracker.data.HelpCall
 import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.data.RideState
 import com.dchernykh.racegpstracker.signin.Entry
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.launch
 
 /** What the screen asks the activity for: what needs permissions, the database or other apps. */
 interface Actions {
@@ -117,19 +112,35 @@ fun TrackerScreen(
     version: String,
     actions: Actions,
 ) {
-    Column(
-        // Android 15 and later draw the app under the system bars: the screen keeps clear of them.
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    // Android 15 and later draw the app under the system bars: the screen keeps clear of them.
+    Column(modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp)) {
+        RidesPart(shown, language, version, actions, Modifier.weight(1f).verticalScroll(scroll))
+        // out of the scrolled part: a third race's card pushed the button off the screen (the maintainer, 2026-12-24)
+        HelpPart {
+            actions.help()
+            scope.launch { scroll.animateScrollTo(0) } // to where the call says whether it is delivered
+        }
+    }
+    shown.agreeing?.let { Agreement(it, language, actions) }
+}
+
+/** What scrolls over the help button: the calls and the rides, the account, the version. */
+@Composable
+private fun RidesPart(
+    shown: Shown,
+    language: String,
+    version: String,
+    actions: Actions,
+    modifier: Modifier,
+) {
+    var pastOpen by rememberSaveable { mutableStateOf(false) }
+    Column(modifier = modifier.padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
         // A note's one placeholder is the emergency number: the call that reaches no one names it.
         shown.note?.let { Text(stringResource(it, Words.EMERGENCY), style = MaterialTheme.typography.bodyLarge) }
+        Calls(shown, actions)
         if (shown.rides.isNotEmpty()) {
             shown.warnings.forEach { WarningRow(it, actions) }
             if (shown.battery >= 0) Text(stringResource(R.string.battery, shown.battery))
@@ -143,8 +154,13 @@ fun TrackerScreen(
                 .map { it.eventId to it.entryId }
                 .toSet()
         Choices(shown.choices.filter { (it.eventId to it.entryId) !in onPhone }, language, actions)
-        shown.rides.forEach { RideCard(it, shown.counts[it.id], shown.now, language, actions) }
-        if (shown.rides.isEmpty() && shown.choices.isEmpty()) {
+        val (past, coming) = shown.rides.partition { past(it, shown.counts[it.id], shown.now) }
+        coming.forEach { RideCard(it, shown.counts[it.id], shown.now, language, actions) }
+        if (past.isNotEmpty()) {
+            PastLine(past.size, pastOpen) { pastOpen = !pastOpen }
+            if (pastOpen) past.forEach { RideCard(it, shown.counts[it.id], shown.now, language, actions) }
+        }
+        if (coming.isEmpty() && shown.choices.isEmpty()) {
             // signed in, "no entries" only once the site said so: offline it is not (review)
             when {
                 shown.account == null -> Text(stringResource(R.string.no_rides))
@@ -153,10 +169,25 @@ fun TrackerScreen(
             }
         }
         AccountPart(shown.account, actions)
-        HelpPart(shown.calls, shown.rides, shown.now, actions)
         Text(stringResource(R.string.version, version), style = MaterialTheme.typography.bodySmall)
     }
-    shown.agreeing?.let { Agreement(it, language, actions) }
+}
+
+/** The past events in one line; a screen reader hears whether their cards under it are open. */
+@Composable
+private fun PastLine(
+    number: Int,
+    open: Boolean,
+    turn: () -> Unit,
+) {
+    val done = {
+        turn()
+        true
+    }
+    TextButton(
+        onClick = turn,
+        modifier = Modifier.semantics { if (open) collapse(action = done) else expand(action = done) },
+    ) { Text(stringResource(R.string.past_events, number)) }
 }
 
 /** The account's entries where the site picked none: each a tap that gets its key (the maintainer, 2026-12-20). */
@@ -280,77 +311,6 @@ private fun RideButtons(
     }
 }
 
-/** A large button held two seconds, then confirmed (R7); a screen reader's tap opens the confirmation at once. */
-@Composable
-private fun HelpPart(
-    calls: List<HelpCall>,
-    rides: List<Ride>,
-    now: Long,
-    actions: Actions,
-) {
-    var confirming by remember { mutableStateOf(false) }
-    val label = stringResource(R.string.help)
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 96.dp)
-                .background(MaterialTheme.colorScheme.error, RoundedCornerShape(16.dp))
-                // One stop for a screen reader, its words and its action together.
-                .semantics(mergeDescendants = true) {
-                    role = Role.Button
-                    onClick(label) {
-                        confirming = true
-                        true
-                    }
-                }.pointerInput(Unit) {
-                    detectTapGestures(
-                        onPress = { if (withTimeoutOrNull(HOLD_MS) { tryAwaitRelease() } == null) confirming = true },
-                    )
-                },
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(label, color = MaterialTheme.colorScheme.onError, style = MaterialTheme.typography.headlineSmall)
-            Text(stringResource(R.string.help_hold), color = MaterialTheme.colorScheme.onError)
-        }
-    }
-    Text(stringResource(R.string.help_not_replace, Words.EMERGENCY))
-    calls.forEach { call -> CallRow(call, rides.firstOrNull { it.id == call.rideId }, now, actions) }
-    if (confirming) {
-        AlertDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text(stringResource(R.string.help_confirm)) },
-            text = { Text(stringResource(R.string.help_not_replace, Words.EMERGENCY)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirming = false
-                    actions.help()
-                }) { Text(stringResource(R.string.help_send)) }
-            },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) } },
-        )
-    }
-}
-
-@Composable
-private fun CallRow(
-    call: HelpCall,
-    ride: Ride?,
-    now: Long,
-    actions: Actions,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(Words.call(call)), style = MaterialTheme.typography.titleSmall)
-        if (ride?.blocked == Blocked.ENTRY_REJECTED || ride?.blocked == Blocked.KEY_GONE) {
-            Text(stringResource(R.string.help_rejected, Words.EMERGENCY), color = MaterialTheme.colorScheme.error)
-        }
-        if (Words.canCallOff(call, ride, now)) {
-            OutlinedButton(onClick = { actions.callOff(call.id) }) { Text(stringResource(R.string.call_off)) }
-        }
-    }
-}
-
 /** Before the first ride of an event: who will see where the rider is, and the rider's word (FR-002). */
 @Composable
 private fun Agreement(
@@ -380,5 +340,3 @@ private fun Agreement(
         },
     )
 }
-
-private const val HOLD_MS = 2_000L
