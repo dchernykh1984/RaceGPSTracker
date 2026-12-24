@@ -32,6 +32,10 @@ class TrackerAppTest {
     fun aKazakhScreenAsksTheSiteInKazakh() = assertEquals("kk", app.language())
 
     @Test
+    fun thePhonesNameIsTheSitesFirstFourLetters() =
+        assertEquals(app.settings.installation.substring(0, 4), app.settings.letters)
+
+    @Test
     fun theTracksAnswerAfterAFailureSendsACallAtOnceToo() {
         app.sender.linkHeard()
         assertTrue(app.help.back.get())
