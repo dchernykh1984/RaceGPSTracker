@@ -13,6 +13,9 @@ class Pace {
         private set
 
     private var failures = 0
+
+    /** The last exchange failed: no link, or a site that did not answer. */
+    val failing get() = failures > 0
     private var laterStep = 0L
     private var laterUntil = 0L
     private var burst = 0
@@ -96,7 +99,7 @@ class Pace {
 
     /** The system's word that a link is back cuts a failure's wait (FR-010). */
     fun linkBack(now: Long) {
-        if (failures > 0) nextAt = now
+        if (failing) nextAt = now
     }
 
     /** Something new to say at once: Start, a call pressed, the rider's End. */
