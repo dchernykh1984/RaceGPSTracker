@@ -195,6 +195,21 @@ class SenderTest {
         }
 
     @Test
+    fun aWholeRideAnOlderAppLeftWithoutAReasonIsAskedAboutAndHasItThen() =
+        runBlocking {
+            val outside = wholeRide(1)
+            db.pieces().insert(Piece(outside, 1, 0, 0, "{}", state = PieceState.LATER))
+            sender.outsideDays {
+                Reply(
+                    200,
+                    """{"event": {"id": 1234, "ends_at": 1797379200000}, "held": [], "refused": [],
+                    "waiting": [[1, 1]], "finished": true, "whole": true, "help": []}""",
+                )
+            }
+            assertEquals(PieceCode.OUTSIDE_DAYS, db.pieces().get(outside, 1)!!.code)
+        }
+
+    @Test
     fun aKeyGoneEndsTheDailyLook() =
         runBlocking {
             val outside = wholeRide(1)

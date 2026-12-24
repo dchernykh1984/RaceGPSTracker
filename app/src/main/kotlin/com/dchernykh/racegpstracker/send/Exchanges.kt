@@ -185,6 +185,7 @@ class Exchanges(
         val whole = (answer.optBoolean("whole") || lost) && ride.finishedTold && covers(ride, held + refused + later)
         ride = ride.copy(whole = whole)
         db.rides().update(ride)
+        if (whole) db.pieces().keptForItsDays(ride.id)
         return Outcome.Answered(more = more(ride, request, now) && !eventLater, eventLater = eventLater)
     }
 
