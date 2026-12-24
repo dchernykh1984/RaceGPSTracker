@@ -18,8 +18,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * A call's own sender (R7): a request of its own with the newest place, beside a piece in flight;
  * every minute until the site says `received` -- and after a calling off until it says so --, every
  * five minutes after it and while the site answers 403, until `answered` or the calling off
- * received, at most a day after the event's end. A call's requests never wait out a failure's pause,
- * nor their minute once a link is back: in a gorge it may be there for seconds.
+ * received, at most a day after the later of its press and the event's end. A call's requests never
+ * wait out a failure's pause, nor their minute once a link is back: in a gorge it may be there for seconds.
  */
 class HelpSender(
     private val db: TrackerDatabase,
