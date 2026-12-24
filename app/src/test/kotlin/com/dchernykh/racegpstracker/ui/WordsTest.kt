@@ -2,7 +2,9 @@ package com.dchernykh.racegpstracker.ui
 
 import com.dchernykh.racegpstracker.R
 import com.dchernykh.racegpstracker.data.Blocked
+import com.dchernykh.racegpstracker.data.Counts
 import com.dchernykh.racegpstracker.data.HelpCall
+import com.dchernykh.racegpstracker.data.PieceCode
 import com.dchernykh.racegpstracker.data.RideState
 import com.dchernykh.racegpstracker.data.ride
 import org.junit.Assert.assertEquals
@@ -48,6 +50,14 @@ class WordsTest {
         assertEquals(R.string.later_event_closed, Words.later("event_closed"))
         assertEquals(R.string.later_disk_full, Words.later("disk_full"))
         for (code in listOf("busy", "", null)) assertNull(Words.later(code))
+    }
+
+    @Test
+    fun aTrackIsCalledWholeOnlyWhenNothingWaitsElseItsRestWhereThereIsAny() {
+        assertEquals(R.string.whole, wholeWords(null))
+        assertEquals(R.string.whole, wholeWords(Counts(93, 93, null)))
+        assertEquals(R.string.whole_rest, wholeWords(Counts(647, 615, null, PieceCode.OUTSIDE_DAYS)))
+        for (code in listOf(PieceCode.OUTSIDE_DAYS, "")) assertNull(wholeWords(Counts(93, 0, null, code)))
     }
 
     @Test

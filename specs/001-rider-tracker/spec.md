@@ -82,7 +82,9 @@ second that drops every minute: the site ends with the whole hour, once, and the
    in short bursts.
 6. **Given** the site refuses a piece, or keeps it for later -- outside the event's days, timing by tracks off,
    the event closed, no room --, **Then** the app says why and keeps the track; "The site has the whole track"
-   is said only when nothing waits.
+   is said only when nothing waits, and once all but what waits for the dates to change is there -- a try at home
+   before the event -- the app says that the rest is on the site. A piece refused for good, one the app itself made
+   wrong, is counted as sent and not told yet.
 
 ---
 

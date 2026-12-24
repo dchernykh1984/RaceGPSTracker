@@ -41,6 +41,7 @@
     <string name="no_answer_yet">Сайт әлі жауап берген жоқ</string>
     <string name="battery">Батарея %1$d%%</string>
     <string name="whole">Сайтта бүкіл трек бар</string>
+    <string name="whole_rest">Тректің қалған бөлігі сайтта</string>
     <string name="sending_on">Сайтқа бүкіл трек жеткенше жіберу жалғасады</string>
     <string name="blocked_update">Сайт тректі оқи алмайды: қолданбаны жаңартыңыз</string>
     <string name="blocked_key_gone">Кілт сайтта қайтарып алынды: іс-шара бетінде «Трекермен жазуды бастау» түймесін қайта басыңыз</string>

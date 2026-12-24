@@ -42,6 +42,7 @@
     <string name="no_answer_yet">The site has not answered yet</string>
     <string name="battery">Battery %1$d%%</string>
     <string name="whole">The site has the whole track</string>
+    <string name="whole_rest">The rest of the track is on the site</string>
     <string name="sending_on">Sending goes on until the site has the whole track</string>
     <string name="blocked_update">The site cannot read the track: update the app</string>
     <string name="blocked_key_gone">The key was taken back on the site: tap “Record with the tracker” on the event\'s page again</string>
