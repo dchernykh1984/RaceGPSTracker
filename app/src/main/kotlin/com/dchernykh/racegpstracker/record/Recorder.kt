@@ -1,11 +1,12 @@
 package com.dchernykh.racegpstracker.record
 
-import android.database.sqlite.SQLiteFullException
+import android.database.sqlite.SQLiteException
 import android.os.SystemClock
 import com.dchernykh.racegpstracker.data.Position
 import com.dchernykh.racegpstracker.data.Rides
 import com.dchernykh.racegpstracker.data.Settings
 import com.dchernykh.racegpstracker.data.TrackerDatabase
+import com.dchernykh.racegpstracker.data.storageFull
 import com.dchernykh.racegpstracker.file.RideFiles
 import java.util.concurrent.ConcurrentHashMap
 
@@ -86,8 +87,8 @@ class Recorder(
                 .saveWhileRecording(position)
                 ?.let { Taken.Saved(position.copy(id = it), fileWritten = false) }
                 ?: Taken.NotRecording
-        } catch (full: SQLiteFullException) {
-            Taken.StorageFull
+        } catch (full: SQLiteException) {
+            if (storageFull(full)) Taken.StorageFull else throw full
         }
 
     private companion object {
