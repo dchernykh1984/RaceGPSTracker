@@ -254,6 +254,7 @@ class ExchangesTest {
             Rides.end(db, rideId, now = 2)
             val off = answer(piece = """{"result": "later", "code": "tracking_off"}""")
             exchanges.apply(rideId, exchanges.next(ride(), good = true, now = 3, piecesPaused = false)!!, off, 4)
+            assertEquals(PieceCode.TRACKING_OFF, db.pieces().get(rideId, 1)!!.code) // not whole: the site's own reason
             // The timing on again, the piece sent once more and the answer that its days are others lost: on a
             // thin link the newest position goes next, and its answer calls the ride whole.
             val finished = exchanges.next(ride(), good = true, now = 5, piecesPaused = false)!!

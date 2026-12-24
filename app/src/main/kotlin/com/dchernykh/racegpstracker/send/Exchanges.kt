@@ -244,11 +244,7 @@ class Exchanges(
                     // Held once, named no more -- the site lost it --: sent again, as the contract's rule is (R4).
                     else -> PieceState.WAITING.takeIf { piece.state == PieceState.HELD }
                 }
-            if (state != null && state != piece.state) {
-                // The site names waiting only what is outside the event's days, the answer that said so lost or not.
-                val code = if (state == PieceState.LATER) PieceCode.OUTSIDE_DAYS else ""
-                db.pieces().mark(rideId, piece.seq, state, code)
-            }
+            if (state != null && state != piece.state) db.pieces().mark(rideId, piece.seq, state)
         }
     }
 

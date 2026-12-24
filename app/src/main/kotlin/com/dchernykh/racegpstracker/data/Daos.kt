@@ -155,12 +155,11 @@ interface PieceDao {
     @Query("SELECT seq, state FROM pieces WHERE ride_id = :rideId")
     suspend fun marks(rideId: Long): List<Mark>
 
-    @Query("UPDATE pieces SET state = :state, code = :code WHERE ride_id = :rideId AND seq = :seq")
+    @Query("UPDATE pieces SET state = :state WHERE ride_id = :rideId AND seq = :seq")
     suspend fun mark(
         rideId: Long,
         seq: Int,
         state: String,
-        code: String,
     )
 
     @Query("SELECT * FROM pieces WHERE ride_id = :rideId AND seq = :seq")
