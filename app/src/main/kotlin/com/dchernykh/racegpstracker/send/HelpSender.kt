@@ -1,12 +1,12 @@
 package com.dchernykh.racegpstracker.send
 
-import android.database.sqlite.SQLiteFullException
 import android.net.Network
 import androidx.annotation.VisibleForTesting
 import com.dchernykh.racegpstracker.data.Blocked
 import com.dchernykh.racegpstracker.data.HelpCall
 import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.data.TrackerDatabase
+import com.dchernykh.racegpstracker.data.storageFull
 import com.dchernykh.racegpstracker.net.Reply
 import com.dchernykh.racegpstracker.net.TrackerClient
 import kotlinx.coroutines.sync.Mutex
@@ -108,7 +108,7 @@ class HelpSender(
         // The ride's side as any exchange's: the site's ranges and end, a 401 or a 403 kept with it -- the
         // call's own answer counts even when the storage, full, takes none of that.
         runCatching { exchanges.apply(ride.id, Request(ride.key, body), reply, clock()) }
-            .onFailure { if (it !is SQLiteFullException) throw it }
+            .onFailure { if (!storageFull(it)) throw it }
         val help = reply.json()?.optJSONObject("help")?.takeIf { reply.ok } ?: return call
         untold -= call.id
         return calls.update(call.id) {

@@ -1,10 +1,12 @@
 package com.dchernykh.racegpstracker.send
 
 import android.content.Context
+import android.database.sqlite.SQLiteException
 import android.database.sqlite.SQLiteFullException
 import android.net.Network
 import androidx.test.core.app.ApplicationProvider
 import com.dchernykh.racegpstracker.data.Blocked
+import com.dchernykh.racegpstracker.data.Piece
 import com.dchernykh.racegpstracker.data.Position
 import com.dchernykh.racegpstracker.data.RideState
 import com.dchernykh.racegpstracker.data.TrackerDatabase
@@ -35,7 +37,7 @@ class HelpSenderTest {
     private var boot: Int? = null
     private val sent = mutableListOf<JSONObject>()
     private var reply = Reply.NONE
-    private var full = false
+    private var full: SQLiteException? = null
 
     private val link =
         object : LinkSource {
@@ -59,7 +61,7 @@ class HelpSenderTest {
         val exchanges = Exchanges(db, Cutter(db) { "a1b2c3d4e5f6" })
         calls =
             HelpCalls(db, { elapsed }, { clock }, boot = { boot }) { call ->
-                if (full) throw SQLiteFullException("database or disk is full")
+                full?.let { throw it }
                 db.help().put(call)
             }
         help =
@@ -79,10 +81,11 @@ class HelpSenderTest {
         received: Boolean = true,
         calledOff: Boolean = false,
         answered: Boolean = false,
+        held: String = "[]",
     ) = Reply(
         200,
         """{"help": {"id": "x", "received": $received, "called_off": $calledOff, "answered": $answered},
-        "held": [], "refused": [], "waiting": [], "finished": false, "whole": false}""",
+        "held": $held, "refused": [], "waiting": [], "finished": false, "whole": false}""",
     )
 
     private suspend fun press(place: Place? = null): String {
@@ -373,7 +376,7 @@ class HelpSenderTest {
     fun aCallKeptInRoomBeforeTheStorageFilledIsOneCallAndKeepsItsPace() =
         runBlocking {
             val id = press()
-            full = true // the storage filled after the press
+            full = SQLiteFullException("database or disk is full") // the storage filled after the press
             reply = site()
             help.tick() // the try's moment and the site's answer go to memory now
             assertEquals(1, calls.open().size)
@@ -393,6 +396,21 @@ class HelpSenderTest {
             help.tick()
             help.tick()
             assertEquals(1, sent.size) // received: the next in five minutes, not at every pass
+        }
+
+    /** SQLite undoes the whole exchange itself then, and Room says only that it cannot (review). */
+    @Test
+    fun aCallTheSiteHasIsReceivedThoughTheStorageTakesNothingElseOfItsAnswer() =
+        runBlocking {
+            val id = press()
+            val rideId = calls.get(id)!!.rideId
+            db.pieces().insert(Piece(rideId = rideId, seq = 1, firstPositionId = 1, lastPositionId = 2, body = "{}"))
+            db.openHelper.writableDatabase.execSQL(
+                "CREATE TRIGGER full BEFORE UPDATE ON pieces BEGIN SELECT RAISE(ROLLBACK, 'disk is full'); END",
+            )
+            reply = site(held = "[[1, 1]]")
+            help.tick()
+            assertTrue(calls.get(id)!!.received)
         }
 
     @Test
@@ -439,7 +457,7 @@ class HelpSenderTest {
     @Test
     fun theScreenSeesACallKeptInMemory() =
         runBlocking {
-            full = true
+            full = SQLiteException("cannot rollback - no transaction is active") // what a transaction leaves of it
             val id = press()
             assertEquals(listOf(id), calls.observe().first().map { it.id })
         }

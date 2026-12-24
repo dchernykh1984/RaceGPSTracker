@@ -1,12 +1,13 @@
 package com.dchernykh.racegpstracker.send
 
-import android.database.sqlite.SQLiteFullException
+import android.database.sqlite.SQLiteException
 import com.dchernykh.racegpstracker.data.Blocked
 import com.dchernykh.racegpstracker.data.HelpCall
 import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.data.RideState
 import com.dchernykh.racegpstracker.data.Rides
 import com.dchernykh.racegpstracker.data.TrackerDatabase
+import com.dchernykh.racegpstracker.data.storageFull
 import com.dchernykh.racegpstracker.record.Fix
 import com.dchernykh.racegpstracker.record.Positions
 import kotlinx.coroutines.flow.Flow
@@ -148,7 +149,8 @@ class HelpCalls(
         return try {
             put(call)
             true
-        } catch (full: SQLiteFullException) {
+        } catch (full: SQLiteException) {
+            if (!storageFull(full)) throw full
             unsaved.update { it + (call.id to call) }
             false
         }
