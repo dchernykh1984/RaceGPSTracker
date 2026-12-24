@@ -243,17 +243,40 @@ private fun RideCard(
                 ride.state == RideState.ENDED -> Text(stringResource(R.string.sending_on))
             }
             if ((ride.firstSeq ?: 1) > 1) Text(stringResource(R.string.lost_part))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (ride.state == RideState.RECORDING) {
-                    Button(onClick = { actions.end(ride) }) { Text(stringResource(R.string.end)) }
-                } else if (ride.blocked != Blocked.KEY_GONE) {
-                    Button(onClick = { actions.start(ride) }) { Text(stringResource(R.string.start)) }
-                }
-                if (ride.fileUri != null) {
-                    OutlinedButton(onClick = { actions.share(ride) }) { Text(stringResource(R.string.share)) }
-                }
-            }
+            RideButtons(ride, actions)
         }
+    }
+}
+
+/** Start, or End, and the file; End asks first: it comes where Start was, and a second tap ended the ride unseen. */
+@Composable
+private fun RideButtons(
+    ride: Ride,
+    actions: Actions,
+) {
+    var ending by remember(ride.id, ride.state) { mutableStateOf(false) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (ride.state == RideState.RECORDING) {
+            Button(onClick = { ending = true }) { Text(stringResource(R.string.end)) }
+        } else if (ride.blocked != Blocked.KEY_GONE) {
+            Button(onClick = { actions.start(ride) }) { Text(stringResource(R.string.start)) }
+        }
+        if (ride.fileUri != null) {
+            OutlinedButton(onClick = { actions.share(ride) }) { Text(stringResource(R.string.share)) }
+        }
+    }
+    if (ending) {
+        AlertDialog(
+            onDismissRequest = { ending = false },
+            title = { Text(stringResource(R.string.end_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    ending = false
+                    actions.end(ride)
+                }) { Text(stringResource(R.string.end)) }
+            },
+            dismissButton = { TextButton(onClick = { ending = false }) { Text(stringResource(R.string.go_on)) } },
+        )
     }
 }
 

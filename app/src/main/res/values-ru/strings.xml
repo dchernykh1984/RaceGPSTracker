@@ -30,6 +30,8 @@
     <string name="agree_needed">Пока вы не согласитесь, ничего не отправляется.</string>
     <string name="start">Старт</string>
     <string name="end">Завершить</string>
+    <string name="end_confirm">Завершить запись?</string>
+    <string name="go_on">Продолжить запись</string>
     <string name="share">Поделиться файлом</string>
     <string name="state_waiting">Не начата</string>
     <string name="state_recording">Идёт запись</string>

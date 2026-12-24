@@ -31,6 +31,8 @@
     <string name="agree_needed">Nothing is sent until you agree.</string>
     <string name="start">Start</string>
     <string name="end">End</string>
+    <string name="end_confirm">End the recording?</string>
+    <string name="go_on">Go on recording</string>
     <string name="share">Share the file</string>
     <string name="state_waiting">Not started</string>
     <string name="state_recording">Recording</string>

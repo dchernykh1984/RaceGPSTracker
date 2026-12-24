@@ -54,6 +54,8 @@ walk for ten minutes: the app holds a position for every interval of that time.
    put it right, at once and in the notification.
 3. **Given** the system's settings would stop the app in the background, **Then** the app says so before the
    start and leads to the setting.
+4. **Given** a tap on "End" while recording, **Then** the app asks before it ends: "End" stands where "Start"
+   did, and a second tap on "Start" or a wet screen must not end the ride unseen.
 
 ---
 
