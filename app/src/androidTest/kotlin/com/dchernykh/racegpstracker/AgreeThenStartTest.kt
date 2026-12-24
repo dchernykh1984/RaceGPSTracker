@@ -3,6 +3,7 @@ package com.dchernykh.racegpstracker
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -43,25 +44,49 @@ class AgreeThenStartTest {
         runBlocking { app.db.clearAllTables() }
     }
 
+    private val ride =
+        Ride(
+            eventId = 1,
+            entryId = 2,
+            key = "k",
+            titles = """{"en": "Test race"}""",
+            firstDay = Rides.day(System.currentTimeMillis()), // on another day Start asks first
+            whoSees = "The judges",
+        )
+
+    /** Words come to the screen after its first frame -- a ride through Room's flow --: waited for. */
+    private fun shown(id: Int) =
+        rule.activity.getString(id).also { text ->
+            rule.waitUntil(10_000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        }
+
+    @Test
+    fun endPressedWithTheStorageFullIsSaidAndTheAppGoesOn() {
+        // no key: nothing of it goes to the site
+        runBlocking { app.db.rides().insert(ride.copy(key = "", agreed = true, state = RideState.RECORDING)) }
+        val end = shown(R.string.end)
+        val file = app.db.openHelper.writableDatabase
+        val most = file.maximumSize
+        file.execSQL("CREATE TABLE filler (b)")
+        file.execSQL(
+            "CREATE TRIGGER full BEFORE UPDATE ON rides BEGIN INSERT INTO filler VALUES (zeroblob(1000000)); END",
+        )
+        file.setMaximumSize(1) // not a page more than it has
+        try {
+            rule.onNodeWithText(end).performClick()
+            rule.onAllNodesWithText(end).onLast().performClick()
+            shown(R.string.storage_full_tap)
+        } finally {
+            file.setMaximumSize(most)
+            file.execSQL("DROP TRIGGER full")
+            file.execSQL("DROP TABLE filler")
+        }
+    }
+
     @Test
     fun agreeingWhenStartAsksStartsTheRide() {
-        val id =
-            runBlocking {
-                app.db.rides().insert(
-                    Ride(
-                        eventId = 1,
-                        entryId = 2,
-                        key = "k",
-                        titles = """{"en": "Test race"}""",
-                        firstDay = Rides.day(System.currentTimeMillis()), // on another day Start asks first
-                        whoSees = "The judges",
-                    ),
-                )
-            }
-        val start = rule.activity.getString(R.string.start)
-        // The ride comes to the screen through Room's flow, after the first frame: tapped once it is shown.
-        rule.waitUntil(10_000) { rule.onAllNodesWithText(start).fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText(start).performClick()
+        val id = runBlocking { app.db.rides().insert(ride) }
+        rule.onNodeWithText(shown(R.string.start)).performClick()
         rule.onNodeWithText(rule.activity.getString(R.string.agree)).performClick()
         rule.waitUntil(10_000) {
             runBlocking {

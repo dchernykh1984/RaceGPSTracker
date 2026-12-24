@@ -61,6 +61,7 @@
     <string name="cancel">Болдырмау</string>
     <string name="help_not_replace">Шақыру төтенше қызметті алмастырмайды: %1$s нөміріне қоңырау шалыңыз</string>
     <string name="help_no_one">Шақыру ешкімге жетпейді: көрінуге келіскен іс-шараңыз аяқталған немесе бұл телефонда жоқ. %1$s нөміріне қоңырау шалыңыз</string>
+    <string name="storage_full_tap">Жад толы: орын босатып, қайта басыңыз</string>
     <string name="help_memory">Жад толы: шақыру тек жедел жадта сақталады және қолданба жұмыс істеп тұрғанда жіберіледі</string>
     <string name="help_waiting">Шақыру: әлі жеткізілмеді</string>
     <string name="help_delivered">Шақыру: жеткізілді</string>
