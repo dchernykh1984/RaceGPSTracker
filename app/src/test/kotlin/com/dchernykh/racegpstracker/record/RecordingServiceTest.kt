@@ -80,7 +80,9 @@ class RecordingServiceTest {
             Manifest.permission.ACCESS_COARSE_LOCATION,
             Manifest.permission.POST_NOTIFICATIONS,
         )
-        val started = Robolectric.buildService(RecordingService::class.java, Intent()).create().startCommand(0, 7)
+        // its notice says "Recording" till a pass changes it
+        val record = Intent().setAction(RecordingService.ACTION_RECORD)
+        val started = Robolectric.buildService(RecordingService::class.java, record).create().startCommand(0, 7)
         service = started
         // a pass with nothing to do comes to its end, held till this test lets the main thread go on
         val manager = shadowOf(app.getSystemService(NotificationManager::class.java))
@@ -88,7 +90,7 @@ class RecordingServiceTest {
         turn { manager.getNotification(Notices.RECORDING_ID).extras.getString(Notification.EXTRA_TITLE) != sending }
         val db = TrackerApp.of(app).db
         runBlocking(Dispatchers.IO) { db.rides().insert(ride(state = RideState.RECORDING).copy(key = "")) }
-        started.withIntent(Intent().setAction(RecordingService.ACTION_RECORD)).startCommand(0, 8)
+        started.startCommand(0, 8)
         val until = System.currentTimeMillis() + PASSES_MS
         turn { System.currentTimeMillis() < until }
         assertFalse(shadowOf(started.get()).isStoppedBySelf)
