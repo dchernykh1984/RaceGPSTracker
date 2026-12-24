@@ -87,7 +87,8 @@ interface PositionDao {
             WHERE p.ride_id = :rideId AND s.state IN ('held', 'refused')) AS sent,
            MAX(t) AS newest,
            (SELECT code FROM pieces WHERE ride_id = :rideId AND state = '${PieceState.LATER}'
-            ORDER BY code = '${PieceCode.OUTSIDE_DAYS}', seq DESC LIMIT 1) AS later
+            ORDER BY code NOT IN ('${PieceCode.TRACKING_OFF}', '${PieceCode.EVENT_CLOSED}', '${PieceCode.DISK_FULL}'),
+            code != '${PieceCode.OUTSIDE_DAYS}', seq LIMIT 1) AS later
            FROM positions WHERE ride_id = :rideId""",
     )
     fun observeCounts(rideId: Long): Flow<Counts>
