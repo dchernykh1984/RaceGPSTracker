@@ -4,8 +4,10 @@ import android.Manifest
 import android.app.Application
 import android.app.NotificationManager
 import android.content.Intent
+import android.net.ConnectivityManager
 import androidx.test.core.app.ApplicationProvider
 import com.dchernykh.racegpstracker.R
+import com.dchernykh.racegpstracker.TrackerApp
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,6 +20,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
+import org.robolectric.shadows.ShadowNetwork
 
 @RunWith(RobolectricTestRunner::class)
 class RecordingServiceTest {
@@ -43,6 +46,20 @@ class RecordingServiceTest {
         assertTrue(RecordingService.listens)
         started.withIntent(Intent()).startCommand(0, 2) // the phone's start, delivered after the rider opened the app
         assertTrue(RecordingService.listens)
+    }
+
+    @Test
+    fun aLinkThatComesIsToldToTheCallsSender() {
+        service = Robolectric.buildService(RecordingService::class.java, Intent()).create()
+        val links = shadowOf(app.getSystemService(ConnectivityManager::class.java)).networkCallbacks
+        // the pass that takes the word goes on the main thread, which this test holds
+        links.single().onAvailable(ShadowNetwork.newInstance(1))
+        assertTrue(
+            TrackerApp
+                .of(app)
+                .help.back
+                .get(),
+        )
     }
 
     @Test
