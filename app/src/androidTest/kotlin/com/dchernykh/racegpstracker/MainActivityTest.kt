@@ -10,7 +10,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -47,6 +46,7 @@ class MainActivityTest {
     @Suppress("DEPRECATION") // read on Android 7 alone, where the bar has its colour from the window
     fun backAndHomeWhiteOnAndroid7KeepADarkGround() {
         assumeTrue(Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
-        assertNotEquals(Color.TRANSPARENT, rule.activity.window.navigationBarColor)
+        val bar = rule.activity.window.navigationBarColor
+        assertTrue(Color.alpha(bar) >= 0x80 && Color.luminance(bar) < 0.1f)
     }
 }
