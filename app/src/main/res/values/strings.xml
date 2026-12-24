@@ -37,6 +37,7 @@
     <string name="share">Share the file</string>
     <string name="state_waiting">Not started</string>
     <string name="state_recording">Recording</string>
+    <string name="state_searching">Looking for satellites</string>
     <string name="state_ended">Ended</string>
     <string name="counts">Positions: %1$d recorded, %2$d sent, %3$d waiting</string>
     <string name="last_answer">The site answered %1$d min ago</string>
