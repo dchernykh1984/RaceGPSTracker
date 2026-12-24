@@ -84,7 +84,7 @@ class TrackerDatabaseTest {
                     .first()
                     .later,
             )
-            for (seq in 3..4) db.pieces().mark(id, seq, PieceState.HELD, "")
+            for (seq in 3..4) db.pieces().mark(id, seq, PieceState.HELD)
             assertEquals(
                 PieceCode.OUTSIDE_DAYS,
                 db
