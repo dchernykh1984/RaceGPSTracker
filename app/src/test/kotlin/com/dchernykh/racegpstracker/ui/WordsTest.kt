@@ -39,10 +39,14 @@ class WordsTest {
         assertEquals(R.string.state_recording, Words.state(ride(state = RideState.RECORDING)))
         assertEquals(R.string.state_ended, Words.state(ride(state = RideState.ENDED)))
         assertEquals(R.string.state_waiting, Words.state(ride()))
-        assertEquals(R.string.blocked_rejected, Words.blocked(ride().copy(blocked = Blocked.ENTRY_REJECTED)))
-        assertNull(Words.blocked(ride()))
+        assertEquals(R.string.blocked_rejected, Words.blocked(ride().copy(blocked = Blocked.ENTRY_REJECTED), 5))
+        assertNull(Words.blocked(ride(), 5))
+        val gone = ride(state = RideState.ENDED).copy(blocked = Blocked.KEY_GONE, whole = true, endsAt = 1_000)
         // its key a week past the event, over by itself: nothing left to send, nothing for the rider to do
-        assertNull(Words.blocked(ride(state = RideState.ENDED).copy(blocked = Blocked.KEY_GONE, whole = true)))
+        assertNull(Words.blocked(gone, 1_001))
+        // taken back before the race, a try at home whole on the site: no Start button, and the card says why
+        assertEquals(R.string.blocked_key_gone, Words.blocked(gone, 1_000))
+        assertEquals(R.string.blocked_key_gone, Words.blocked(gone.copy(whole = false), 1_001))
     }
 
     @Test
