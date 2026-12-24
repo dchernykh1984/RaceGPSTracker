@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 /** What a ride's link is: constrained or not, and the network to open the request on. */
 interface LinkSource {
@@ -57,6 +58,7 @@ class Sender(
 ) {
     private val paces = ConcurrentHashMap<Long, Pace>()
     private val lock = Mutex() // the service's loop and the after-ride work never send at once
+    private val linksBack = AtomicInteger() // how many times the system said one is back
 
     /** Told of an answer after a failure: the link works again, though the system may never have called it gone. */
     var linkHeard: () -> Unit = {}
@@ -133,17 +135,22 @@ class Sender(
             return
         }
         val started = elapsed()
+        val before = linksBack.get()
         val reply = link.send(client, ride.key, request.body, constrained, network)
         val outcome = exchanges.apply(ride.id, request, reply, clock())
         if ((pace.failing || callFailing()) && outcome != Outcome.Failed) linkHeard()
         val now = elapsed()
         pace.after(outcome, now, now - started, recording, constrained)
+        if (linksBack.get() != before) pace.linkBack(now) // said in the middle of this request: its failure's wait too
     }
 
     /** Something new at once for every ride: Start, End, a link back. */
     fun now() = paces.values.forEach { it.now(elapsed()) }
 
-    fun linkBack() = paces.values.forEach { it.linkBack(elapsed()) }
+    fun linkBack() {
+        linksBack.incrementAndGet()
+        paces.values.forEach { it.linkBack(elapsed()) }
+    }
 
     companion object {
         /** An ended ride the site holds whole: its sending ends (R4). */
