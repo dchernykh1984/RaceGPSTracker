@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,6 +35,13 @@ class TrackerAppTest {
     fun theTracksAnswerAfterAFailureSendsACallAtOnceToo() {
         app.sender.linkHeard()
         assertTrue(app.help.back.get())
+    }
+
+    @Test
+    fun theTracksSenderKnowsThatACallFoundNoLink() {
+        assertFalse(app.sender.callFailing())
+        app.help.failing = true
+        assertTrue(app.sender.callFailing())
     }
 
     @Test
