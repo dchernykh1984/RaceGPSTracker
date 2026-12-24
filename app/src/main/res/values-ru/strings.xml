@@ -41,6 +41,7 @@
     <string name="no_answer_yet">Сайт ещё не отвечал</string>
     <string name="battery">Батарея %1$d%%</string>
     <string name="whole">На сайте весь трек</string>
+    <string name="whole_rest">Остальной трек на сайте</string>
     <string name="sending_on">Отправка идёт, пока на сайте не будет весь трек</string>
     <string name="blocked_update">Сайт не может прочитать трек: обновите приложение</string>
     <string name="blocked_key_gone">Ключ отозван на сайте: снова нажмите «Начать запись с трекером» на странице мероприятия</string>

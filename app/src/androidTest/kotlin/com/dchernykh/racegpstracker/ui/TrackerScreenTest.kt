@@ -198,5 +198,14 @@ class TrackerScreenTest {
         show(Shown(rides = listOf(ride), counts = mapOf(ride.id to Counts(93, 0, null, PieceCode.OUTSIDE_DAYS))))
         rule.onNodeWithText(text(R.string.later_outside_days)).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.whole)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.whole_rest)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aRaceAfterATryAtHomeIsSaidToBeOnTheSite() {
+        val ride = ridden(RideState.ENDED).copy(whole = true)
+        show(Shown(rides = listOf(ride), counts = mapOf(ride.id to Counts(647, 615, null, PieceCode.OUTSIDE_DAYS))))
+        rule.onNodeWithText(text(R.string.later_outside_days)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.whole_rest)).assertIsDisplayed()
     }
 }

@@ -5,12 +5,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.dchernykh.racegpstracker.R
 import com.dchernykh.racegpstracker.data.Blocked
+import com.dchernykh.racegpstracker.data.Counts
 import com.dchernykh.racegpstracker.data.HelpCall
 import com.dchernykh.racegpstracker.data.PieceCode
 import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.data.RideState
 import com.dchernykh.racegpstracker.send.HelpCalls
 import org.json.JSONObject
+
+/** Of a ride the site calls whole: the whole track is there, or the rest of one with a part waiting (US2). */
+@StringRes
+fun wholeWords(counts: Counts?): Int? =
+    when {
+        counts?.later == null -> R.string.whole
+        counts.sent > 0 -> R.string.whole_rest
+        else -> null
+    }
 
 /** What the screen says of a ride and a call (FR-013, FR-014, FR-015), apart from drawing it. */
 object Words {
