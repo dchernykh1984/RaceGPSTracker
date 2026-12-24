@@ -1,13 +1,18 @@
 package com.dchernykh.racegpstracker
 
+import android.graphics.Color
+import android.os.Build
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,5 +35,18 @@ class MainActivityTest {
         val insets = ViewCompat.getRootWindowInsets(rule.activity.window.decorView)
         val bar = insets?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
         assertTrue("the title at ${title.boundsInWindow.top} under a bar of $bar", title.boundsInWindow.top >= bar)
+    }
+
+    @Test
+    fun thePhonesClockIsDarkOnTheScreensLightGround() {
+        val window = rule.activity.window
+        assertTrue(WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars)
+    }
+
+    @Test
+    @Suppress("DEPRECATION") // read on Android 7 alone, where the bar has its colour from the window
+    fun backAndHomeWhiteOnAndroid7KeepADarkGround() {
+        assumeTrue(Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
+        assertNotEquals(Color.TRANSPARENT, rule.activity.window.navigationBarColor)
     }
 }
