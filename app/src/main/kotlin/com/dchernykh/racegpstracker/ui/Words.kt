@@ -1,5 +1,6 @@
 package com.dchernykh.racegpstracker.ui
 
+import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -12,6 +13,8 @@ import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.data.RideState
 import com.dchernykh.racegpstracker.send.HelpCalls
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 /** Of a ride the site calls whole: the whole track is there, or the rest of one with a part waiting (US2). */
 @StringRes
@@ -46,6 +49,16 @@ fun past(
         ride.endsAt != null &&
         now > ride.endsAt &&
         (ride.whole || (counts?.recorded ?: 0) == 0 || ride.blocked == Blocked.KEY_GONE)
+
+/** A day as the site writes it, "2027-01-23", in the app's words: "January 23"; as it came when it is no day. */
+fun dayInWords(
+    day: String,
+    language: String,
+): String {
+    val locale = Locale.forLanguageTag(language)
+    val date = runCatching { SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(day) }.getOrNull() ?: return day
+    return SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "dMMMM"), locale).format(date)
+}
 
 /** What the screen says of a ride and a call (FR-013, FR-014, FR-015), apart from drawing it. */
 object Words {

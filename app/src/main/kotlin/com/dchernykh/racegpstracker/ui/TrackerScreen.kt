@@ -38,6 +38,7 @@ import com.dchernykh.racegpstracker.data.Counts
 import com.dchernykh.racegpstracker.data.HelpCall
 import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.data.RideState
+import com.dchernykh.racegpstracker.data.Rides
 import com.dchernykh.racegpstracker.signin.Entry
 import kotlinx.coroutines.launch
 
@@ -274,40 +275,47 @@ private fun RideCard(
                 ride.state == RideState.ENDED -> Text(stringResource(R.string.sending_on))
             }
             if ((ride.firstSeq ?: 1) > 1) Text(stringResource(R.string.lost_part))
-            RideButtons(ride, actions)
+            RideButtons(ride, now, language, actions)
         }
     }
 }
 
-/** Start, or End, and the file; End asks first: it comes where Start was, and a second tap ended the ride unseen. */
+/**
+ * Start, or End, and the file. End asks first: it comes where Start was, and a second tap ended the ride unseen. Start
+ * asks on a day that is not the event's: what it records then does not count (the maintainer, 2026-12-24).
+ */
 @Composable
 private fun RideButtons(
     ride: Ride,
+    now: Long,
+    language: String,
     actions: Actions,
 ) {
-    var ending by remember(ride.id, ride.state) { mutableStateOf(false) }
+    var asking by remember(ride.id, ride.state) { mutableStateOf(false) }
+    val recording = ride.state == RideState.RECORDING
+    val start = { if (Rides.onItsDays(ride, Rides.day(now), now)) actions.start(ride) else asking = true }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (ride.state == RideState.RECORDING) {
-            Button(onClick = { ending = true }) { Text(stringResource(R.string.end)) }
+        if (recording) {
+            Button(onClick = { asking = true }) { Text(stringResource(R.string.end)) }
         } else if (ride.blocked != Blocked.KEY_GONE) {
-            Button(onClick = { actions.start(ride) }) { Text(stringResource(R.string.start)) }
+            Button(onClick = start) { Text(stringResource(R.string.start)) }
         }
         if (ride.fileUri != null) {
             OutlinedButton(onClick = { actions.share(ride) }) { Text(stringResource(R.string.share)) }
         }
     }
-    if (ending) {
-        AlertDialog(
-            onDismissRequest = { ending = false },
-            title = { Text(stringResource(R.string.end_confirm)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    ending = false
-                    actions.end(ride)
-                }) { Text(stringResource(R.string.end)) }
-            },
-            dismissButton = { TextButton(onClick = { ending = false }) { Text(stringResource(R.string.go_on)) } },
-        )
+    if (!asking) return
+    val close = { asking = false }
+    if (recording) {
+        Question(
+            stringResource(R.string.end_confirm),
+            R.string.end,
+            R.string.go_on,
+            close = close,
+        ) { actions.end(ride) }
+    } else {
+        val title = stringResource(R.string.start_other_day, dayInWords(ride.firstDay, language))
+        Question(title, R.string.start, R.string.cancel, close = close) { actions.start(ride) }
     }
 }
 

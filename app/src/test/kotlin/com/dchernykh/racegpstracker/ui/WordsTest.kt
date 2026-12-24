@@ -69,6 +69,13 @@ class WordsTest {
     }
 
     @Test
+    fun aDayIsSaidInTheAppsWords() {
+        assertEquals("January 23", dayInWords("2027-01-23", "en"))
+        assertEquals("23 \u044f\u043d\u0432\u0430\u0440\u044f", dayInWords("2027-01-23", "ru"))
+        assertEquals("", dayInWords("", "en"))
+    }
+
+    @Test
     fun theSitesReasonToKeepAPieceForLaterIsSaidAMomentsIsNot() {
         assertEquals(R.string.later_outside_days, Words.later("outside_days"))
         assertEquals(R.string.later_tracking_off, Words.later("tracking_off"))

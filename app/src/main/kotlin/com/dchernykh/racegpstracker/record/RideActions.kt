@@ -14,9 +14,6 @@ import com.dchernykh.racegpstracker.send.Place
 import com.dchernykh.racegpstracker.send.SendAfterRide
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /** Start and End beyond the ride's row (R2-R4): the service, the works, the site's word of what it holds. */
 object RideActions {
@@ -53,7 +50,7 @@ object RideActions {
     suspend fun help(context: Context): Pair<HelpCall, Boolean>? {
         val app = TrackerApp.of(context)
         val now = app.settings.now()
-        val ride = HelpCalls.keyRide(app.db.rides().all(), day(now), now) ?: return null
+        val ride = HelpCalls.keyRide(app.db.rides().all(), Rides.day(now), now) ?: return null
         val pressed = app.calls.press(ride, now, SystemClock.elapsedRealtime(), place(context, app))
         if (pressed.second) HelpWork.now(context, pressed.first.id)
         RecordingService.help(context)
@@ -93,8 +90,6 @@ object RideActions {
             }
         return listOfNotNull(room, known).maxByOrNull { it.t }
     }
-
-    private fun day(now: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now))
 
     /** End: the file's line closed, what is left cut and its last number told at once (R3). */
     suspend fun end(

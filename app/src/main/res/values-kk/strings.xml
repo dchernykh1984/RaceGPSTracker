@@ -31,6 +31,7 @@
     <string name="agree_needed">Келіскеніңізге дейін ештеңе жіберілмейді.</string>
     <string name="start">Бастау</string>
     <string name="end">Аяқтау</string>
+    <string name="start_other_day">Іс-шара %1$s күні. Бәрібір жазу керек пе?</string>
     <string name="end_confirm">Жазуды аяқтау керек пе?</string>
     <string name="go_on">Жазуды жалғастыру</string>
     <string name="share">Файлмен бөлісу</string>

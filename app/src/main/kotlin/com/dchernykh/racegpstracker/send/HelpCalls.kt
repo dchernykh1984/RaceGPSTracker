@@ -5,6 +5,7 @@ import com.dchernykh.racegpstracker.data.Blocked
 import com.dchernykh.racegpstracker.data.HelpCall
 import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.data.RideState
+import com.dchernykh.racegpstracker.data.Rides
 import com.dchernykh.racegpstracker.data.TrackerDatabase
 import com.dchernykh.racegpstracker.record.Fix
 import com.dchernykh.racegpstracker.record.Positions
@@ -242,10 +243,7 @@ class HelpCalls(
                         it.agreed && it.key.isNotBlank() && it.blocked != Blocked.KEY_GONE
                     }.sortedByDescending { it.id }
             return good.firstOrNull { it.state == RideState.RECORDING }
-                ?: good.firstOrNull {
-                    it.firstDay <= today &&
-                        (it.endsAt?.let { end -> now <= end } ?: (it.firstDay == today))
-                }
+                ?: good.firstOrNull { Rides.onItsDays(it, today, now) }
                 ?: good.firstOrNull()
         }
     }

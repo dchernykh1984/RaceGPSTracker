@@ -1,6 +1,9 @@
 package com.dchernykh.racegpstracker.data
 
 import androidx.room.withTransaction
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /** The ride's moves the rider makes and the site's end makes (data-model.md, R2, R3). */
 object Rides {
@@ -77,4 +80,14 @@ object Rides {
         ride: Ride,
         t: Long,
     ): Boolean = ride.state == RideState.RECORDING && ride.endsKnown && ride.endsAt != null && t >= ride.endsAt
+
+    /** Whether [today] and [now] fall in the event's days, as far as the phone knows them. */
+    fun onItsDays(
+        ride: Ride,
+        today: String,
+        now: Long,
+    ): Boolean = ride.firstDay <= today && (ride.endsAt?.let { now <= it } ?: (ride.firstDay == today))
+
+    /** The day of a moment by the phone's calendar, written as the site writes days. */
+    fun day(now: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now))
 }
