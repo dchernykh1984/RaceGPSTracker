@@ -58,7 +58,7 @@ class TrackerDatabaseTest {
         }
 
     @Test
-    fun theCountsCarryTheSitesReasonForTheNewestPieceItKeepsForLater() =
+    fun theCountsCarryTheSitesReasonForWhatItKeepsForLaterTheEventsOwnFirst() =
         runBlocking {
             val id = db.rides().insert(ride(entryId = 1))
             val other = db.rides().insert(ride(entryId = 2))
@@ -69,10 +69,12 @@ class TrackerDatabaseTest {
                     .first()
                     .later,
             )
-            for ((seq, code) in listOf(PieceCode.OUTSIDE_DAYS, PieceCode.TRACKING_OFF).withIndex()) {
+            // the newest of the event's reasons, though a newer piece waits for its own: that one the organizer lifts
+            val codes = listOf(PieceCode.EVENT_CLOSED, PieceCode.TRACKING_OFF, PieceCode.OUTSIDE_DAYS)
+            for ((seq, code) in codes.withIndex()) {
                 db.pieces().insert(Piece(id, seq + 1, 1, 1, "{}", PieceState.LATER, code))
             }
-            db.pieces().insert(Piece(id, 3, 1, 1, "{}", PieceState.HELD))
+            db.pieces().insert(Piece(id, 4, 1, 1, "{}", PieceState.HELD))
             assertEquals(
                 PieceCode.TRACKING_OFF,
                 db
