@@ -126,6 +126,7 @@ class SignInsTest {
     private fun listed(
         pick: Long?,
         vararg entries: Long,
+        endsAt: Long? = null,
     ) = MockResponse(
         code = 200,
         body =
@@ -142,7 +143,8 @@ class SignInsTest {
                                             "id",
                                             1234,
                                         ).put("title", JSONObject().put("ru", "Gonka"))
-                                        .put("first_day", "2026-12-20"),
+                                        .put("first_day", "2026-12-20")
+                                        .put("ends_at", endsAt ?: JSONObject.NULL),
                                 ).put("rider", JSONObject().put("name", "A").put("bib", "").put("entry", entry))
                         },
                     ),
@@ -188,12 +190,16 @@ class SignInsTest {
             settings.account =
                 com.dchernykh.racegpstracker.data
                     .Account("t-1", "Ivan")
-            val old = ride().copy(titles = """{"ru": "Old"}""", firstDay = "2026-12-27", riderName = "B", bib = "7")
+            val old =
+                ride(endsAt = 1).copy(titles = """{"ru": "Old"}""", firstDay = "2026-12-01", riderName = "B", bib = "7")
             val id = db.rides().insert(old)
-            server.enqueue(listed(null, 5678))
+            server.enqueue(listed(null, 5678, endsAt = 2)) // put off: its end with its day
             accounts.entries()
             val named = old.copy(titles = """{"ru":"Gonka"}""", firstDay = "2026-12-20", riderName = "A", bib = "")
-            assertEquals(named.copy(id = id), db.rides().get(id))
+            assertEquals(named.copy(id = id, endsAt = 2), db.rides().get(id))
+            server.enqueue(listed(null, 5678)) // an event with no end the site can say
+            accounts.entries()
+            assertEquals(named.copy(id = id, endsAt = 2), db.rides().get(id))
         }
 
     @Test

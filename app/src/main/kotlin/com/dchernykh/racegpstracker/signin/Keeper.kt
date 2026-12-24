@@ -53,14 +53,15 @@ class Keeper(
     suspend fun told(entry: Entry) =
         db.withTransaction {
             val ride = db.rides().byEntry(entry.eventId, entry.entryId) ?: return@withTransaction
-            db.rides().update(
+            val told =
                 ride.copy(
                     titles = entry.titles,
                     firstDay = entry.firstDay,
                     riderName = entry.rider,
                     bib = entry.bib,
-                ),
-            )
+                    endsAt = entry.endsAt ?: ride.endsAt,
+                )
+            if (told != ride) db.rides().update(told)
         }
 
     companion object {

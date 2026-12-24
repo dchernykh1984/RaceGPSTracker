@@ -21,6 +21,7 @@ data class Entry(
     val firstDay: String,
     val rider: String,
     val bib: String,
+    val endsAt: Long? = null,
 )
 
 /** What the site said of the account's entries. */
@@ -106,6 +107,7 @@ class Accounts(
             firstDay = event.optString("first_day"),
             rider = rider.optString("name"),
             bib = rider.optString("bib"),
+            endsAt = event.optLong("ends_at").takeIf { it > 0 },
         )
     }
 
