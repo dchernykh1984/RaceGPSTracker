@@ -183,12 +183,12 @@ class HelpCalls(
                 ride.blocked == Blocked.KEY_GONE ||
                 over(call, ride, now)
 
-        /** A day past the event's end, or the press where the end is not known: sent and shown no more. */
+        /** A day past the event's end or the press, whichever is later: sent and shown no more. */
         fun over(
             call: HelpCall,
             ride: Ride?,
             now: Long,
-        ): Boolean = now > (ride?.let(Rides::endOf) ?: call.t) + DAY_MS
+        ): Boolean = now > maxOf(call.t, ride?.endsAt ?: 0) + DAY_MS
 
         /**
          * Under a minute old at the press: by elapsed realtime, or -- the phone restarted since, its
