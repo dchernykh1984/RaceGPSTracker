@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Жарыстың GPS-трекері</string>
     <string name="language">kk</string>
-    <string name="version">Нұсқа %1$s</string>
+    <string name="version">Нұсқа %1$s, %2$s телефоны</string>
     <string name="channel_recording">Жазу</string>
     <string name="channel_notices">Хабарландырулар</string>
     <string name="recording_title">Сапар жазылып жатыр</string>

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -24,7 +25,9 @@ class MainActivityTest {
     @Test
     fun theScreenNamesTheAppAndItsVersion() {
         rule.onNodeWithText(rule.activity.getString(R.string.app_name)).assertIsDisplayed()
-        rule.onNodeWithText(rule.activity.getString(R.string.version, BuildConfig.VERSION_NAME)).assertIsDisplayed()
+        val letters = TrackerApp.of(rule.activity).settings.letters
+        val version = rule.activity.getString(R.string.version, BuildConfig.VERSION_NAME, letters)
+        rule.onNodeWithText(version).performScrollTo().assertIsDisplayed()
     }
 
     @Test

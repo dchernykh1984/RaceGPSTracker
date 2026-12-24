@@ -201,7 +201,8 @@ reads it as that rider's track.
 - **FR-013**: The rider MUST always see: recording or not and why not, positions recorded, sent and waiting,
   when the site last answered, the battery. While a recording has had no position for a minute -- none yet, or the
   satellites lost -- its state MUST say that it looks for them (the maintainer, 2026-12-24). The events that are over, with nothing more to send, MUST be one line
-  that opens to their cards (the maintainer, 2026-12-24).
+  that opens to their cards, and beside the version the app MUST show the letters the site names this phone by
+  (the maintainer, 2026-12-24).
 - **FR-014**: After the ride the app MUST go on sending until the site confirms the whole track, and say so.
 - **FR-015**: A call for help MUST be confirmed before it is sent, stored at once, sent ahead of everything,
   repeated until the site has it, and shown as delivered or not; the app MUST say it does not replace the

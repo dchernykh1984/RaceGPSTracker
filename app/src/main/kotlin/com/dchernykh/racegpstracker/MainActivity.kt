@@ -78,7 +78,8 @@ class MainActivity : ComponentActivity() {
         val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (savedInstanceState == null && !fromHistory) open(intent)
         watch()
-        shown.value = shown.value.copy(account = app.settings.account?.name) // the first frame knows it too
+        // the first frame knows them too
+        shown.value = shown.value.copy(account = app.settings.account?.name, phone = app.settings.letters)
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {

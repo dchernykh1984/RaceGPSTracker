@@ -100,6 +100,8 @@ data class Shown(
     val choices: List<Entry> = emptyList(),
     /** How the site last answered for the account's entries. */
     val entries: Answer = Answer.WAITING,
+    /** The letters the site names this phone by. */
+    val phone: String = "",
 )
 
 /** The site's answer for the account's entries: none asked yet or on its way, none came, or one came. */
@@ -170,7 +172,7 @@ private fun RidesPart(
             }
         }
         AccountPart(shown.account, actions)
-        Text(stringResource(R.string.version, version), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.version, version, shown.phone), style = MaterialTheme.typography.bodySmall)
     }
 }
 
