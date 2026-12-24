@@ -231,6 +231,20 @@ class ExchangesTest {
         }
 
     @Test
+    fun aPieceOutsideTheDaysIsKnownSoThoughItsOwnAnswerWasLost() =
+        runBlocking {
+            record(10)
+            exchanges.apply(rideId, exchanges.next(ride(), true, 0, false)!!, answer(), now = 1)
+            Rides.end(db, rideId, now = 2)
+            exchanges.apply(rideId, exchanges.next(ride(), good = true, now = 3, piecesPaused = false)!!, Reply.NONE, 4)
+            val finished = exchanges.next(ride(), good = true, now = 5, piecesPaused = false)!!
+            val answer = """{"held": [], "refused": [], "waiting": [[1, 1]], "finished": true, "whole": true}"""
+            exchanges.apply(rideId, finished, Reply(200, answer), 6)
+            assertTrue(ride().whole)
+            assertEquals(1, db.pieces().outsideDays(rideId)) // asked about once a day, and the card says why
+        }
+
+    @Test
     fun aRideCutAfterItsDatabaseWasLostIsWholeByTheRangesAlone() =
         runBlocking {
             record(10)
