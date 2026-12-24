@@ -4,8 +4,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -16,6 +18,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.dchernykh.racegpstracker.R
 import com.dchernykh.racegpstracker.data.Blocked
 import com.dchernykh.racegpstracker.data.Ride
+import com.dchernykh.racegpstracker.data.RideState
 import com.dchernykh.racegpstracker.signin.Entry
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -31,6 +34,7 @@ class TrackerScreenTest {
     private var helped = 0
     private var taken: Entry? = null
     private var signedOut = 0
+    private var ended = 0
 
     private val actions =
         object : Actions {
@@ -38,7 +42,9 @@ class TrackerScreenTest {
 
             override fun start(ride: Ride) = Unit
 
-            override fun end(ride: Ride) = Unit
+            override fun end(ride: Ride) {
+                ended++
+            }
 
             override fun share(ride: Ride) = Unit
 
@@ -70,6 +76,9 @@ class TrackerScreenTest {
         }
 
     private fun text(id: Int) = context.getString(id)
+
+    private fun ridden(state: String) =
+        Ride(id = 3, eventId = 1, entryId = 9, key = "k", firstDay = "2026-12-20", state = state)
 
     @Test
     fun helpHeldTwoSecondsAsksToConfirmAndSendsOnlyThen() {
@@ -165,5 +174,19 @@ class TrackerScreenTest {
                 .copy(blocked = Blocked.KEY_GONE)
         show(Shown(account = "Ivan", rides = listOf(ride), choices = listOf(entry)))
         rule.onNodeWithText(text(R.string.choose_event)).assertIsDisplayed()
+    }
+
+    @Test
+    fun endAsksFirstAndTheRecordingGoesOnWithoutItsWord() {
+        show(Shown(rides = listOf(ridden(RideState.RECORDING))))
+        rule.onNodeWithText(text(R.string.end)).performClick() // as the second tap of a double "Start"
+        rule.onNodeWithText(text(R.string.end_confirm)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.go_on)).performClick()
+        rule.onNodeWithText(text(R.string.end_confirm)).assertDoesNotExist()
+        assertEquals(0, ended)
+        rule.onNodeWithText(text(R.string.end)).performClick()
+        rule.onNode(hasText(text(R.string.end)) and hasAnyAncestor(isDialog())).performClick()
+        assertEquals(1, ended)
+        rule.onNodeWithText(text(R.string.end_confirm)).assertDoesNotExist()
     }
 }
