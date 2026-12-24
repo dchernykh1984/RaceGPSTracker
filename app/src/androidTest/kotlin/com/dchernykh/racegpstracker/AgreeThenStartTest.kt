@@ -17,6 +17,7 @@ import com.dchernykh.racegpstracker.record.RecordingService
 import com.dchernykh.racegpstracker.ui.SystemSettings
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -88,6 +89,9 @@ class AgreeThenStartTest {
             file.execSQL("DROP TRIGGER full")
             file.execSQL("DROP TABLE filler")
         }
+        pressEnd(end) // the space freed, as the note asks: ended, and the note is gone
+        rule.waitUntil(10_000) { rule.onAllNodesWithText(said).fetchSemanticsNodes().isEmpty() }
+        assertEquals(RideState.ENDED, runBlocking { app.db.rides().all() }.single { it.eventId == 1L }.state)
     }
 
     private fun pressEnd(end: String) {

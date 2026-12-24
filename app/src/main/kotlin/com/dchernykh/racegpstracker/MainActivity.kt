@@ -139,8 +139,16 @@ class MainActivity : ComponentActivity() {
                         Triple(rides, rides.map { it.id }.zip(list).toMap(), calls)
                     }
                 }.collect { (rides, counts, calls) ->
+                    // written again: the storage is full no more
+                    val note = shown.value.note.takeUnless { it == R.string.storage_full_tap }
                     shown.value =
-                        shown.value.copy(rides = rides, counts = counts, calls = calls, now = app.settings.now())
+                        shown.value.copy(
+                            rides = rides,
+                            counts = counts,
+                            calls = calls,
+                            now = app.settings.now(),
+                            note = note,
+                        )
                 }
         }
         lifecycleScope.launch {
