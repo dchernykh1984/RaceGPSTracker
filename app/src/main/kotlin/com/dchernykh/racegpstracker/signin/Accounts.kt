@@ -128,7 +128,7 @@ class Accounts(
                 val reply = client.entryKey(account.token, entry.entryId)
                 val answer = reply.json()
                 when {
-                    reply.ok && answer != null -> kept(answer)
+                    reply.ok && answer != null -> keeper.opened(answer)
                     reply.status == HttpURLConnection.HTTP_UNAUTHORIZED ->
                         if (forget(account)) Opened.SignedOut else Opened.NoAnswer
                     later(reply.status) -> Opened.NoAnswer
@@ -136,13 +136,6 @@ class Accounts(
                 }
             }
         }
-
-    /** The key's answer kept as a ride; one off the contract a request that failed (review). */
-    private suspend fun kept(answer: JSONObject): Opened =
-        runCatching {
-            val agree = !keeper.agreed(answer)
-            Opened.Ride(keeper.keep(answer), agree)
-        }.getOrDefault(Opened.NoAnswer)
 
     /** The app signs out of the account, telling the site when it answers; the rides and their keys stay. */
     suspend fun signOut() {

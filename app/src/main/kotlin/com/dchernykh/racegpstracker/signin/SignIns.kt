@@ -91,12 +91,7 @@ class SignIns(
                 val reply = client.keys(code, settings.installation, null)
                 val answer = reply.json()
                 when {
-                    // an answer off the contract a failed request, as the account's (review)
-                    reply.ok && answer != null ->
-                        runCatching {
-                            val agree = !keeper.agreed(answer)
-                            Opened.Ride(keeper.keep(answer), agree)
-                        }.getOrDefault(Opened.NoAnswer)
+                    reply.ok && answer != null -> keeper.opened(answer)
                     reply.status == 0 || reply.status == TOO_MANY || reply.status >= SERVER_ERRORS -> Opened.NoAnswer
                     else -> Opened.Refused
                 }

@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.dchernykh.racegpstracker.data.Blocked
 import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.data.TrackerDatabase
+import com.dchernykh.racegpstracker.data.storageFull
 import kotlinx.coroutines.sync.Mutex
 import org.json.JSONObject
 
@@ -16,6 +17,13 @@ class Keeper(
         val entry = answer.getJSONObject("rider").getLong("entry")
         return db.rides().byEntry(event, entry)?.agreed == true
     }
+
+    /** The answer kept as a ride; one off the contract a request that failed, a full storage thrown on (review). */
+    suspend fun opened(answer: JSONObject): Opened =
+        runCatching {
+            val agree = !agreed(answer)
+            Opened.Ride(keep(answer), agree)
+        }.getOrElse { if (storageFull(it)) throw it else Opened.NoAnswer }
 
     /**
      * The key with its ride: a new key for an entry the phone rides for replaces the old (R3); read

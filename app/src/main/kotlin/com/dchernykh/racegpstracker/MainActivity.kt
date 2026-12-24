@@ -2,7 +2,6 @@ package com.dchernykh.racegpstracker
 
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.database.sqlite.SQLiteFullException
 import android.graphics.Color
 import android.os.Bundle
 import android.os.SystemClock
@@ -20,6 +19,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.dchernykh.racegpstracker.data.Ride
+import com.dchernykh.racegpstracker.data.storageFull
 import com.dchernykh.racegpstracker.record.RecordingService
 import com.dchernykh.racegpstracker.record.RideActions
 import com.dchernykh.racegpstracker.signin.Entry
@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
     /** A tap that cannot be written is said: the app stopping took a call kept in memory alone with it. */
     private val orFull =
         CoroutineExceptionHandler { _, error ->
-            if (error !is SQLiteFullException) throw error
+            if (!storageFull(error)) throw error
             note(R.string.storage_full_tap)
         }
 

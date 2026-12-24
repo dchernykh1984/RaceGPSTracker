@@ -4,9 +4,11 @@ import android.content.Context
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.dchernykh.racegpstracker.data.Blocked
+import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.data.Settings
 import com.dchernykh.racegpstracker.data.TrackerDatabase
 import com.dchernykh.racegpstracker.data.ride
+import com.dchernykh.racegpstracker.data.storageFull
 import com.dchernykh.racegpstracker.net.TrackerClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -58,6 +60,7 @@ class SignInsTest {
     private fun key(
         entry: Long = 5678,
         key: String = "key-1",
+        title: String = "Gonka",
     ) = MockResponse(
         code = 200,
         body =
@@ -67,7 +70,7 @@ class SignInsTest {
                     "event",
                     JSONObject()
                         .put("id", 1234)
-                        .put("title", JSONObject().put("ru", "Gonka").put("en", "Race"))
+                        .put("title", JSONObject().put("ru", title).put("en", "Race"))
                         .put("first_day", "2026-12-20")
                         .put("ends_at", 1_797_379_200_000)
                         .put("who_sees", "The judges"),
@@ -215,6 +218,22 @@ class SignInsTest {
             server.enqueue(listed(null, 5678, 9999, title = "Gonka ".repeat(10_000)))
             assertEquals(listOf(9999L), (accounts.entries() as Listed.Got).choices.map { it.entryId })
             assertEquals(old.copy(id = id), db.rides().get(id))
+        }
+
+    /** Not "the site did not answer": the rider would look for a connection (review). */
+    @Test
+    fun theStorageFullAnEntryTakenAndALinkOpenedSaySo() =
+        runBlocking {
+            settings.account =
+                com.dchernykh.racegpstracker.data
+                    .Account("t-1", "Ivan")
+            db.openHelper.writableDatabase.setMaximumSize(1) // not a page more than it has
+            repeat(2) { server.enqueue(key(title = "Gonka ".repeat(10_000))) }
+            val taken = runCatching { accounts.take(entry(5678)) }.exceptionOrNull()
+            assertTrue("$taken", taken != null && storageFull(taken))
+            val opened = runCatching { signIns.open(link("code=c1")) }.exceptionOrNull()
+            assertTrue("$opened", opened != null && storageFull(opened))
+            assertEquals(emptyList<Ride>(), db.rides().all())
         }
 
     @Test
