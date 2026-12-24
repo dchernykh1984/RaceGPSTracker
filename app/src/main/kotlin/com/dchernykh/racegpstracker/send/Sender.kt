@@ -61,6 +61,9 @@ class Sender(
     /** Told of an answer after a failure: the link works again, though the system may never have called it gone. */
     var linkHeard: () -> Unit = {}
 
+    /** Whether a call's own request failed last: gone before the track's, it may be the only one that did. */
+    var callFailing: () -> Boolean = { false }
+
     fun pace(rideId: Long): Pace = paces.getOrPut(rideId) { Pace() }
 
     /** Rides with something to say: recording, or ended and not yet settled, with a key that lives. */
@@ -132,7 +135,7 @@ class Sender(
         val started = elapsed()
         val reply = link.send(client, ride.key, request.body, constrained, network)
         val outcome = exchanges.apply(ride.id, request, reply, clock())
-        if (pace.failing && outcome != Outcome.Failed) linkHeard()
+        if ((pace.failing || callFailing()) && outcome != Outcome.Failed) linkHeard()
         val now = elapsed()
         pace.after(outcome, now, now - started, recording, constrained)
     }

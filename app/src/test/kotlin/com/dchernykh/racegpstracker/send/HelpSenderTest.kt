@@ -130,7 +130,9 @@ class HelpSenderTest {
             elapsed += 5_000
             help.tick()
             assertEquals(1, sent.size) // its minute not over
+            assertTrue(help.failing) // the track's next answer is a link back for it
             help.linkBack() // there for seconds at a bend: the track went, the call waited out its minute (audit)
+            assertFalse(help.failing)
             repeat(2) { help.tick() }
             assertEquals(2, sent.size) // gone again before the answer: tried once for one link back
             help.linkBack()

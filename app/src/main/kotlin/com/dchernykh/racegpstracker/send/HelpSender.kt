@@ -7,6 +7,7 @@ import com.dchernykh.racegpstracker.data.Blocked
 import com.dchernykh.racegpstracker.data.HelpCall
 import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.data.TrackerDatabase
+import com.dchernykh.racegpstracker.net.Reply
 import com.dchernykh.racegpstracker.net.TrackerClient
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -38,8 +39,16 @@ class HelpSender(
     /** The calls whose last request got no answer: the newest place it carried is not told. */
     private val untold = mutableSetOf<String>()
 
+    /** A call's request found no link since the last word of one: the track's next answer is that word. */
+    @Volatile
+    var failing = false
+        private set
+
     /** A link is back: the next pass sends what the site has not heard yet at once. */
-    fun linkBack() = back.set(true)
+    fun linkBack() {
+        failing = false
+        back.set(true)
+    }
 
     /** Each call that is due sent once; the moment the earliest next one is, or null when none is left. */
     suspend fun tick(network: Network? = null): Long? =
@@ -95,6 +104,7 @@ class HelpSender(
                 .put("help", JSONObject().put("id", call.id).put("t", call.t).put("called_off", call.calledOff))
         place(call)?.let { body.put("now", it) }
         val reply = link.send(client, ride.key, body, link.constrained(network), network)
+        if (reply.status == Reply.NONE.status) failing = true
         // The ride's side as any exchange's: the site's ranges and end, a 401 or a 403 kept with it -- the
         // call's own answer counts even when the storage, full, takes none of that.
         runCatching { exchanges.apply(ride.id, Request(ride.key, body), reply, clock()) }
