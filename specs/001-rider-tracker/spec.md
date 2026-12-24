@@ -80,7 +80,9 @@ second that drops every minute: the site ends with the whole hour, once, and the
    says plainly that the app must stay until then.
 5. **Given** a satellite link the system marks as constrained, **Then** the app is allowed to use it and sends
    in short bursts.
-6. **Given** the site refuses a piece, **Then** the app says why and keeps the track.
+6. **Given** the site refuses a piece, or keeps it for later -- outside the event's days, timing by tracks off,
+   the event closed, no room --, **Then** the app says why and keeps the track; "The site has the whole track"
+   is said only when nothing waits.
 
 ---
 

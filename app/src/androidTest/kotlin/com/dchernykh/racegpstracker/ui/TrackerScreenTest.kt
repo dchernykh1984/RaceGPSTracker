@@ -17,6 +17,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.dchernykh.racegpstracker.R
 import com.dchernykh.racegpstracker.data.Blocked
+import com.dchernykh.racegpstracker.data.Counts
+import com.dchernykh.racegpstracker.data.PieceCode
 import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.data.RideState
 import com.dchernykh.racegpstracker.signin.Entry
@@ -188,5 +190,13 @@ class TrackerScreenTest {
         rule.onNode(hasText(text(R.string.end)) and hasAnyAncestor(isDialog())).performClick()
         assertEquals(1, ended)
         rule.onNodeWithText(text(R.string.end_confirm)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aTrackTheSiteKeepsForLaterSaysWhyAndIsNotCalledWhole() {
+        val ride = ridden(RideState.ENDED).copy(whole = true)
+        show(Shown(rides = listOf(ride), counts = mapOf(ride.id to Counts(93, 0, null, PieceCode.OUTSIDE_DAYS))))
+        rule.onNodeWithText(text(R.string.later_outside_days)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.whole)).assertDoesNotExist()
     }
 }

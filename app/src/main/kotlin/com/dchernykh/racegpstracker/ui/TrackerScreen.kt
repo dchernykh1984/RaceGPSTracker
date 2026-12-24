@@ -237,9 +237,13 @@ private fun RideCard(
                 Words.minutesAgo(ride, now)?.let { stringResource(R.string.last_answer, it) }
                     ?: stringResource(R.string.no_answer_yet),
             )
-            Words.blocked(ride)?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+            val later = Words.later(counts?.later)
+            (Words.blocked(ride) ?: later)?.let {
+                Text(stringResource(it), color = MaterialTheme.colorScheme.error)
+            }
             when {
-                ride.whole -> Text(stringResource(R.string.whole))
+                // the site's word that the track is whole counts what it keeps waiting outside the event's days
+                ride.whole -> if (later == null) Text(stringResource(R.string.whole))
                 ride.state == RideState.ENDED -> Text(stringResource(R.string.sending_on))
             }
             if ((ride.firstSeq ?: 1) > 1) Text(stringResource(R.string.lost_part))

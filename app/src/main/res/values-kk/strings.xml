@@ -45,6 +45,10 @@
     <string name="blocked_update">Сайт тректі оқи алмайды: қолданбаны жаңартыңыз</string>
     <string name="blocked_key_gone">Кілт сайтта қайтарып алынды: іс-шара бетінде «Трекермен жазуды бастау» түймесін қайта басыңыз</string>
     <string name="blocked_rejected">Өтінім қабылданбады: ұйымдастырушы оны қайтарғанша ештеңе жіберілмейді</string>
+    <string name="later_outside_days">Іс-шара күндерінен тыс жазылған нүктелер есепке алынбайды: сайт оларды күндер өзгерсе ғана қабылдайды</string>
+    <string name="later_tracking_off">Іс-шарада трек бойынша хронометраж өшірулі: ұйымдастырушы қосқанша трек күтеді</string>
+    <string name="later_event_closed">Іс-шара сайтта жабық: қайта ашылғанша трек күтеді</string>
+    <string name="later_disk_full">Қазір сайтта тректерге орын жоқ: жіберу кейін өзі жалғасады</string>
     <string name="lost_part">Қолданба деректері жоғалғанға дейін жазылған тректің бір бөлігі сайтта болмауы мүмкін</string>
     <string name="help">Көмек шақыру</string>
     <string name="help_hold">2 секунд басып тұрыңыз</string>

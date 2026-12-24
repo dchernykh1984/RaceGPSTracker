@@ -20,9 +20,13 @@ object Blocked {
     const val ENTRY_REJECTED = "entry_rejected"
 }
 
-/** The site's code of a piece `later` for its own days: every position outside the event's days and margin (R4). */
+/** The site's codes of a piece `later` (R4): the first for its own days, the others the whole event's. */
 object PieceCode {
+    /** Every position outside the event's days and margin. */
     const val OUTSIDE_DAYS = "outside_days"
+    const val TRACKING_OFF = "tracking_off"
+    const val EVENT_CLOSED = "event_closed"
+    const val DISK_FULL = "disk_full"
 }
 
 /** A piece as the site answered it (R4). */

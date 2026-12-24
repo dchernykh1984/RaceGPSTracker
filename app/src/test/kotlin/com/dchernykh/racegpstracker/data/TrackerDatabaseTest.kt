@@ -3,6 +3,7 @@ package com.dchernykh.racegpstracker.data
 import android.content.Context
 import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -54,6 +55,39 @@ class TrackerDatabaseTest {
             assertTrue(ride.agreed)
             assertEquals(4, ride.firstSeq)
             assertEquals(9L, ride.lastAnswerAt)
+        }
+
+    @Test
+    fun theCountsCarryTheSitesReasonForTheNewestPieceItKeepsForLater() =
+        runBlocking {
+            val id = db.rides().insert(ride(entryId = 1))
+            val other = db.rides().insert(ride(entryId = 2))
+            assertNull(
+                db
+                    .positions()
+                    .observeCounts(id)
+                    .first()
+                    .later,
+            )
+            for ((seq, code) in listOf(PieceCode.OUTSIDE_DAYS, PieceCode.TRACKING_OFF).withIndex()) {
+                db.pieces().insert(Piece(id, seq + 1, 1, 1, "{}", PieceState.LATER, code))
+            }
+            db.pieces().insert(Piece(id, 3, 1, 1, "{}", PieceState.HELD))
+            assertEquals(
+                PieceCode.TRACKING_OFF,
+                db
+                    .positions()
+                    .observeCounts(id)
+                    .first()
+                    .later,
+            )
+            assertNull(
+                db
+                    .positions()
+                    .observeCounts(other)
+                    .first()
+                    .later,
+            )
         }
 
     @Test
