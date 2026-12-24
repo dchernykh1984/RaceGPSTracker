@@ -262,7 +262,7 @@ private fun RideCard(
             Text(Words.title(ride, language), style = MaterialTheme.typography.titleMedium)
             Text(Words.rider(ride))
             Text(ride.firstDay, style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(Words.state(ride)))
+            Text(stringResource(Words.state(ride, counts, now)))
             counts?.let { Text(stringResource(R.string.counts, it.recorded, it.sent, it.recorded - it.sent)) }
             Text(
                 Words.minutesAgo(ride, now)?.let { stringResource(R.string.last_answer, it) }

@@ -36,6 +36,7 @@
     <string name="share">Файлмен бөлісу</string>
     <string name="state_waiting">Басталмаған</string>
     <string name="state_recording">Жазылып жатыр</string>
+    <string name="state_searching">Жерсеріктерді іздеп жатырмыз</string>
     <string name="state_ended">Аяқталды</string>
     <string name="counts">Нүктелер: жазылды %1$d, жіберілді %2$d, күтуде %3$d</string>
     <string name="last_answer">Сайт %1$d мин бұрын жауап берді</string>

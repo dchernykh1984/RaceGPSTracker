@@ -36,6 +36,7 @@
     <string name="share">Поделиться файлом</string>
     <string name="state_waiting">Не начата</string>
     <string name="state_recording">Идёт запись</string>
+    <string name="state_searching">Ищем спутники</string>
     <string name="state_ended">Завершена</string>
     <string name="counts">Точек: записано %1$d, отправлено %2$d, ждут %3$d</string>
     <string name="last_answer">Сайт ответил %1$d мин назад</string>

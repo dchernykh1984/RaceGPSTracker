@@ -36,9 +36,14 @@ class WordsTest {
 
     @Test
     fun aRideSaysItsStateAndWhatHoldsIt() {
-        assertEquals(R.string.state_recording, Words.state(ride(state = RideState.RECORDING)))
-        assertEquals(R.string.state_ended, Words.state(ride(state = RideState.ENDED)))
-        assertEquals(R.string.state_waiting, Words.state(ride()))
+        val recording = ride(state = RideState.RECORDING)
+        val today = 1_797_379_200_000
+        assertEquals(R.string.state_searching, Words.state(recording, Counts(0, 0, null), today))
+        assertEquals(R.string.state_recording, Words.state(recording, Counts(1, 0, today - 1_000), today))
+        // a try at home the day before, no satellites yet at the start
+        assertEquals(R.string.state_searching, Words.state(recording, Counts(93, 0, today - 86_400_000), today))
+        assertEquals(R.string.state_ended, Words.state(ride(state = RideState.ENDED), null, today))
+        assertEquals(R.string.state_waiting, Words.state(ride(), null, today))
         assertEquals(R.string.blocked_rejected, Words.blocked(ride().copy(blocked = Blocked.ENTRY_REJECTED), 5))
         assertNull(Words.blocked(ride(), 5))
         val gone = ride(state = RideState.ENDED).copy(blocked = Blocked.KEY_GONE, whole = true, endsAt = 1_000)

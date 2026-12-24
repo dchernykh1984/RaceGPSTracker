@@ -85,10 +85,16 @@ object Words {
         bib: String,
     ): String = if (bib.isBlank()) name else stringResource(R.string.rider_bib, name, bib)
 
+    /** The ride's state; recording with no position for a minute, none yet or lost, it looks for the satellites. */
     @StringRes
-    fun state(ride: Ride): Int =
+    fun state(
+        ride: Ride,
+        counts: Counts?,
+        now: Long,
+    ): Int =
         when (ride.state) {
-            RideState.RECORDING -> R.string.state_recording
+            RideState.RECORDING ->
+                if (now - (counts?.newest ?: 0) > MINUTE_MS) R.string.state_searching else R.string.state_recording
             RideState.ENDED -> R.string.state_ended
             else -> R.string.state_waiting
         }
