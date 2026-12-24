@@ -35,6 +35,9 @@ class HelpSender(
     @VisibleForTesting
     internal val back = AtomicBoolean()
 
+    /** The calls whose last request got no answer: the newest place it carried is not told. */
+    private val untold = mutableSetOf<String>()
+
     /** A link is back: the next pass sends what the site has not heard yet at once. */
     fun linkBack() = back.set(true)
 
@@ -44,7 +47,7 @@ class HelpSender(
             val linkBack = back.getAndSet(false)
             var earliest: Long? = null
             for ((call, ride) in calls.open()) {
-                val now = due(call, ride) <= elapsed() || (linkBack && unheard(call))
+                val now = due(call, ride) <= elapsed() || (linkBack && (unheard(call) || call.id in untold))
                 val next = if (now) send(call, ride, network) else call
                 val after = db.rides().get(ride.id) ?: continue
                 if (!HelpCalls.settled(next, after, clock())) {
@@ -83,6 +86,7 @@ class HelpSender(
         network: Network?,
     ): HelpCall {
         calls.soon -= before.id
+        untold += before.id
         // The call as it is now: a calling off made since the pass began goes with this request.
         val call = calls.update(before.id) { it.copy(lastTryAt = elapsed(), lastTryBoot = boot()) } ?: return before
         val body =
@@ -96,6 +100,7 @@ class HelpSender(
         runCatching { exchanges.apply(ride.id, Request(ride.key, body), reply, clock()) }
             .onFailure { if (it !is SQLiteFullException) throw it }
         val help = reply.json()?.optJSONObject("help")?.takeIf { reply.ok } ?: return call
+        untold -= call.id
         return calls.update(call.id) {
             it.copy(
                 received = help.optBoolean("received"),
