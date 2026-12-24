@@ -3,6 +3,7 @@ package com.dchernykh.racegpstracker.send
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.dchernykh.racegpstracker.data.Blocked
+import com.dchernykh.racegpstracker.data.PieceCode
 import com.dchernykh.racegpstracker.data.PieceState
 import com.dchernykh.racegpstracker.data.Position
 import com.dchernykh.racegpstracker.data.RideState
@@ -241,7 +242,25 @@ class ExchangesTest {
             val answer = """{"held": [], "refused": [], "waiting": [[1, 1]], "finished": true, "whole": true}"""
             exchanges.apply(rideId, finished, Reply(200, answer), 6)
             assertTrue(ride().whole)
-            assertEquals(1, db.pieces().outsideDays(rideId)) // asked about once a day, and the card says why
+            assertEquals(1, db.pieces().outsideDays(rideId)) // asked about once a day
+            assertEquals(PieceCode.OUTSIDE_DAYS, db.pieces().get(rideId, 1)!!.code) // and the card says why
+        }
+
+    @Test
+    fun whatAWholeTrackKeepsForLaterIsOutsideTheDaysWhateverWasSaidOfItBefore() =
+        runBlocking {
+            record(10)
+            exchanges.apply(rideId, exchanges.next(ride(), true, 0, false)!!, answer(), now = 1)
+            Rides.end(db, rideId, now = 2)
+            val off = answer(piece = """{"result": "later", "code": "tracking_off"}""")
+            exchanges.apply(rideId, exchanges.next(ride(), good = true, now = 3, piecesPaused = false)!!, off, 4)
+            // The timing on again, the piece sent once more and the answer that its days are others lost: on a
+            // thin link the newest position goes next, and its answer calls the ride whole.
+            val finished = exchanges.next(ride(), good = true, now = 5, piecesPaused = false)!!
+            val answer = """{"held": [], "refused": [], "waiting": [[1, 1]], "finished": true, "whole": true}"""
+            exchanges.apply(rideId, finished, Reply(200, answer), 6)
+            assertTrue(ride().whole)
+            assertEquals(PieceCode.OUTSIDE_DAYS, db.pieces().get(rideId, 1)!!.code)
         }
 
     @Test

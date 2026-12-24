@@ -140,12 +140,16 @@ interface PieceDao {
         now: Long,
     ): Piece?
 
-    /** The pieces the site keeps waiting while their positions are outside the event's days (R4). */
-    @Query(
-        "SELECT COUNT(*) FROM pieces WHERE ride_id = :rideId AND state = '${PieceState.LATER}' " +
-            "AND code = '${PieceCode.OUTSIDE_DAYS}'",
-    )
+    /** What a ride the site calls whole keeps for later: positions outside the event's days, nothing else (R4). */
+    @Query("SELECT COUNT(*) FROM pieces WHERE ride_id = :rideId AND state = '${PieceState.LATER}'")
     suspend fun outsideDays(rideId: Long): Int
+
+    /** Its code said so, whatever an answer before the lost one gave. */
+    @Query(
+        "UPDATE pieces SET code = '${PieceCode.OUTSIDE_DAYS}' " +
+            "WHERE ride_id = :rideId AND state = '${PieceState.LATER}'",
+    )
+    suspend fun keptForItsDays(rideId: Long)
 
     /** Each piece's number and state, without its body. */
     @Query("SELECT seq, state FROM pieces WHERE ride_id = :rideId")
