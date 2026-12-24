@@ -25,6 +25,7 @@
     <string name="entry_refused">This entry can no longer record: check it on the site.</string>
     <string name="site_no_answer">The site did not answer: try again when there is a connection.</string>
     <string name="account_taken_back">This phone was signed out of your account on the site: sign in again.</string>
+    <string name="past_events">Past events (%1$d)</string>
     <string name="agree_title">Who will see where you are</string>
     <string name="agree">Agree</string>
     <string name="not_now">Not now</string>

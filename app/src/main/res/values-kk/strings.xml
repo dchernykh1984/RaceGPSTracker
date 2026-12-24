@@ -24,6 +24,7 @@
     <string name="entry_refused">Бұл өтінім бойынша жазу енді мүмкін емес: оны сайтта тексеріңіз.</string>
     <string name="site_no_answer">Сайт жауап бермеді: байланыс болғанда қайталап көріңіз.</string>
     <string name="account_taken_back">Бұл телефон сайтта тіркелгіңізден шығарылды: қайта кіріңіз.</string>
+    <string name="past_events">Өткен іс-шаралар (%1$d)</string>
     <string name="agree_title">Сіздің қай жерде екеніңізді кім көреді</string>
     <string name="agree">Келісу</string>
     <string name="not_now">Қазір емес</string>

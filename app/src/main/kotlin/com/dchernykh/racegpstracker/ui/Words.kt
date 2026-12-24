@@ -33,6 +33,20 @@ fun reasons(
     return listOfNotNull(refusal, Words.later(counts?.later).takeIf { refusal == null || ride.whole })
 }
 
+/**
+ * A ride of an event that is over, with nothing more to send -- its track whole, none of it recorded, or its key gone
+ * --: folded with the others into one line. One that still sends stays in sight, as the app must stay till then (US2).
+ */
+fun past(
+    ride: Ride,
+    counts: Counts?,
+    now: Long,
+): Boolean =
+    ride.state != RideState.RECORDING &&
+        ride.endsAt != null &&
+        now > ride.endsAt &&
+        (ride.whole || (counts?.recorded ?: 0) == 0 || ride.blocked == Blocked.KEY_GONE)
+
 /** What the screen says of a ride and a call (FR-013, FR-014, FR-015), apart from drawing it. */
 object Words {
     /** The emergency number the screen names: Android gives the phone's own list only with another permission. */

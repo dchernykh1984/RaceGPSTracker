@@ -197,11 +197,14 @@ reads it as that rider's track.
 - **FR-012**: After the phone was off or the app killed, the app MUST have the ride as it was and go on with
   it.
 - **FR-013**: The rider MUST always see: recording or not and why not, positions recorded, sent and waiting,
-  when the site last answered, the battery.
+  when the site last answered, the battery. The events that are over, with nothing more to send, MUST be one line
+  that opens to their cards (the maintainer, 2026-12-24).
 - **FR-014**: After the ride the app MUST go on sending until the site confirms the whole track, and say so.
 - **FR-015**: A call for help MUST be confirmed before it is sent, stored at once, sent ahead of everything,
   repeated until the site has it, and shown as delivered or not; the app MUST say it does not replace the
-  emergency service.
+  emergency service. The button MUST stay at the bottom of the screen at any scroll (the maintainer, 2026-12-24):
+  a third race's card pushed it off. The calls stand at the top, where the screen goes once one is sent, until a
+  day past their event's end.
 - **FR-016**: The ride MUST be kept as a file in a folder of the phone's storage that is read without the app,
   whole up to the last position written, in a format the site reads; the app MUST share it too.
 - **FR-017**: The app MUST know nothing of the event's gates and count no crossing.

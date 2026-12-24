@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -18,6 +20,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.dchernykh.racegpstracker.R
 import com.dchernykh.racegpstracker.data.Blocked
 import com.dchernykh.racegpstracker.data.Counts
+import com.dchernykh.racegpstracker.data.HelpCall
 import com.dchernykh.racegpstracker.data.PieceCode
 import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.data.RideState
@@ -95,6 +98,38 @@ class TrackerScreenTest {
         assertEquals(0, helped)
         rule.onNodeWithText(text(R.string.help_send)).performClick()
         assertEquals(1, helped)
+    }
+
+    @Test
+    fun theHelpButtonIsInSightUnderASeasonOfRides() {
+        val rides =
+            (1L..9L).map {
+                ridden(
+                    RideState.WAITING,
+                ).copy(id = it, entryId = it, titles = "{\"en\": \"Race $it\"}")
+            }
+        show(Shown(rides = rides))
+        rule.onNodeWithText("Race 1").assertIsDisplayed()
+        rule.onNodeWithText("Race 9").assertIsNotDisplayed()
+        rule.onNodeWithText(text(R.string.help)).assertIsDisplayed()
+        rule.onNodeWithText("Race 9").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.help)).assertIsDisplayed()
+    }
+
+    @Test
+    fun pastEventsAreOneLineThatOpens() {
+        val over = ridden(RideState.ENDED).copy(titles = "{\"en\": \"Last week\"}", endsAt = 1_000, whole = true)
+        val next =
+            ridden(
+                RideState.WAITING,
+            ).copy(id = 4, entryId = 10, titles = "{\"en\": \"Next week\"}", endsAt = 9_000)
+        val call = HelpCall(id = "c", rideId = over.id, t = 500)
+        show(Shown(rides = listOf(next, over), calls = listOf(call), now = 1_001))
+        rule.onNodeWithText("Next week").assertIsDisplayed()
+        rule.onNodeWithText("Last week").assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.help_waiting)).assertIsDisplayed() // a call goes on for a day past the end
+        rule.onNodeWithText(context.getString(R.string.past_events, 1)).performScrollTo().performClick()
+        rule.onNodeWithText("Last week").performScrollTo().assertIsDisplayed()
     }
 
     @Test
