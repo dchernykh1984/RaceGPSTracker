@@ -42,6 +42,15 @@ class WordsTest {
     }
 
     @Test
+    fun theSitesReasonToKeepAPieceForLaterIsSaidAMomentsIsNot() {
+        assertEquals(R.string.later_outside_days, Words.later("outside_days"))
+        assertEquals(R.string.later_tracking_off, Words.later("tracking_off"))
+        assertEquals(R.string.later_event_closed, Words.later("event_closed"))
+        assertEquals(R.string.later_disk_full, Words.later("disk_full"))
+        for (code in listOf("busy", "", null)) assertNull(Words.later(code))
+    }
+
+    @Test
     fun aCallSaysWhetherItWasDeliveredAnsweredOrCalledOff() {
         assertEquals(R.string.help_waiting, Words.call(call))
         assertEquals(R.string.help_delivered, Words.call(call.copy(received = true)))

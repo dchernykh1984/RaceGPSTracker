@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import com.dchernykh.racegpstracker.R
 import com.dchernykh.racegpstracker.data.Blocked
 import com.dchernykh.racegpstracker.data.HelpCall
+import com.dchernykh.racegpstracker.data.PieceCode
 import com.dchernykh.racegpstracker.data.Ride
 import com.dchernykh.racegpstracker.data.RideState
 import com.dchernykh.racegpstracker.send.HelpCalls
@@ -63,6 +64,17 @@ object Words {
             Blocked.UPDATE -> R.string.blocked_update
             Blocked.KEY_GONE -> R.string.blocked_key_gone
             Blocked.ENTRY_REJECTED -> R.string.blocked_rejected
+            else -> null
+        }
+
+    /** Why the site keeps a piece for later, by its code (US2); a busy site, a moment's, is not told. */
+    @StringRes
+    fun later(code: String?): Int? =
+        when (code) {
+            PieceCode.OUTSIDE_DAYS -> R.string.later_outside_days
+            PieceCode.TRACKING_OFF -> R.string.later_tracking_off
+            PieceCode.EVENT_CLOSED -> R.string.later_event_closed
+            PieceCode.DISK_FULL -> R.string.later_disk_full
             else -> null
         }
 

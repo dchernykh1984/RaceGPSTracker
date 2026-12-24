@@ -46,6 +46,10 @@
     <string name="blocked_update">The site cannot read the track: update the app</string>
     <string name="blocked_key_gone">The key was taken back on the site: tap “Record with the tracker” on the event\'s page again</string>
     <string name="blocked_rejected">The entry is rejected: nothing is sent until the organizer restores it</string>
+    <string name="later_outside_days">Positions recorded outside the event\'s days do not count: the site takes them only if the dates change</string>
+    <string name="later_tracking_off">Timing by tracks is off for the event: the track waits until the organizer switches it on</string>
+    <string name="later_event_closed">The event is closed on the site: the track waits until it is open again</string>
+    <string name="later_disk_full">The site has no room for tracks now: sending goes on later by itself</string>
     <string name="lost_part">Some of the track recorded before the app\'s data was lost may not be on the site</string>
     <string name="help">Call for help</string>
     <string name="help_hold">Hold for 2 seconds</string>

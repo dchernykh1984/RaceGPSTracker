@@ -55,6 +55,8 @@ data class Counts(
     val recorded: Int,
     val sent: Int,
     val newest: Long?,
+    /** The site's code of the newest piece it keeps for later; null when none waits so. */
+    val later: String? = null,
 )
 
 @Dao
@@ -83,7 +85,9 @@ interface PositionDao {
         """SELECT COUNT(*) AS recorded,
            (SELECT COUNT(*) FROM positions p JOIN pieces s ON s.ride_id = p.ride_id AND s.seq = p.piece_seq
             WHERE p.ride_id = :rideId AND s.state IN ('held', 'refused')) AS sent,
-           MAX(t) AS newest
+           MAX(t) AS newest,
+           (SELECT code FROM pieces WHERE ride_id = :rideId AND state = '${PieceState.LATER}'
+            ORDER BY seq DESC LIMIT 1) AS later
            FROM positions WHERE ride_id = :rideId""",
     )
     fun observeCounts(rideId: Long): Flow<Counts>
