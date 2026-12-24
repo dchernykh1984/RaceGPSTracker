@@ -78,7 +78,7 @@ internal fun HelpPart(send: () -> Unit) {
     }
 }
 
-/** The calls and whether each is delivered, until a day past their event's end. */
+/** The calls and whether each is delivered, until a day past their event's end or their press. */
 @Composable
 internal fun Calls(
     shown: Shown,

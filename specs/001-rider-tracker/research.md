@@ -289,7 +289,7 @@ checked on phones in the slice that needs them.
     says `received` (or answers 403: the call then goes every five minutes, by the alarm, the lock let go), and sends the call in a request of its own with the newest
     position until then; afterwards every five minutes, by an alarm allowed while idle (in Doze as often as Doze
     allows), until it says `answered` -- or, called off, `called_off`: the call settled --, at most until a day after
-    the event's end -- for a ride that records, an end the site gave since its Start (R2) --; then the service for the call alone stops. Every press also enqueues a WorkManager work
+    the event's end or the press, whichever is later; then the service for the call alone stops. Every press also enqueues a WorkManager work
     for the call -- before Start and after `whole` alike, so a call outlives a killed process and a refused restart,
     and after a reboot it is enqueued again at the phone's start. Its first run is expedited, with
     `OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST` (a spent quota delays it, never drops it); on Android 7-11

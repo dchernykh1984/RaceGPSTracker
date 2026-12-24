@@ -296,10 +296,30 @@ class HelpSenderTest {
     @Test
     fun aDayAfterTheEventsEndTheCallStops() =
         runBlocking {
-            val rideId = db.rides().insert(ride(state = RideState.ENDED, endsAt = clock - HelpCalls.DAY_MS - 1))
-            calls.press(db.rides().get(rideId)!!, clock, elapsed, null)
+            val end = clock - HelpCalls.DAY_MS - 1
+            val rideId = db.rides().insert(ride(state = RideState.ENDED, endsAt = end))
+            calls.press(db.rides().get(rideId)!!, end - 1, elapsed, null)
             assertNull(help.tick())
             assertTrue(sent.isEmpty())
+        }
+
+    @Test
+    fun aCallOnAnEventOfDaysGoesOnThoughTheSiteSaidNothingSinceTheStart() =
+        runBlocking {
+            val days = ride(state = RideState.RECORDING, endsAt = clock + HelpCalls.DAY_MS)
+            val rideId = db.rides().insert(days)
+            calls.press(db.rides().get(rideId)!!, clock - HelpCalls.DAY_MS - 1, elapsed, null)
+            help.tick()
+            assertEquals(1, sent.size)
+        }
+
+    @Test
+    fun aCallGoesOnOnceTheRideIsEndedOnAnEventPutOffUnknownToThePhone() =
+        runBlocking {
+            val rideId = db.rides().insert(ride(state = RideState.ENDED, endsAt = clock - HelpCalls.DAY_MS - 1))
+            calls.press(db.rides().get(rideId)!!, clock, elapsed, null)
+            help.tick()
+            assertEquals(1, sent.size)
         }
 
     @Test

@@ -208,7 +208,7 @@ reads it as that rider's track.
   repeated until the site has it, and shown as delivered or not; the app MUST say it does not replace the
   emergency service. The button MUST stay at the bottom of the screen at any scroll (the maintainer, 2026-12-24):
   a third race's card pushed it off. The calls stand at the top, where the screen goes once one is sent, until a
-  day past their event's end.
+  day past their event's end or their press, whichever is later.
 - **FR-016**: The ride MUST be kept as a file in a folder of the phone's storage that is read without the app,
   whole up to the last position written, in a format the site reads; the app MUST share it too.
 - **FR-017**: The app MUST know nothing of the event's gates and count no crossing.
