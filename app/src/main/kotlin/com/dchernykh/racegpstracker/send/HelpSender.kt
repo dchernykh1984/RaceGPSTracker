@@ -42,7 +42,7 @@ class HelpSender(
     /** A call's request found no link since the last word of one: the track's next answer is that word. */
     @Volatile
     var failing = false
-        private set
+        @VisibleForTesting internal set
 
     /** A link is back: the next pass sends what the site has not heard yet at once. */
     fun linkBack() {
