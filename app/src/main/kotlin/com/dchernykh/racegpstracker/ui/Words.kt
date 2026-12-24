@@ -70,7 +70,7 @@ object Words {
 
     @StringRes
     fun blocked(ride: Ride): Int? =
-        when (ride.blocked) {
+        when (ride.blocked.takeUnless { ride.whole }) {
             Blocked.UPDATE -> R.string.blocked_update
             Blocked.KEY_GONE -> R.string.blocked_key_gone
             Blocked.ENTRY_REJECTED -> R.string.blocked_rejected

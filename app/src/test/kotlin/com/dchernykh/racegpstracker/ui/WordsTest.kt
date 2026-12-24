@@ -41,6 +41,8 @@ class WordsTest {
         assertEquals(R.string.state_waiting, Words.state(ride()))
         assertEquals(R.string.blocked_rejected, Words.blocked(ride().copy(blocked = Blocked.ENTRY_REJECTED)))
         assertNull(Words.blocked(ride()))
+        // its key a week past the event, over by itself: nothing left to send, nothing for the rider to do
+        assertNull(Words.blocked(ride(state = RideState.ENDED).copy(blocked = Blocked.KEY_GONE, whole = true)))
     }
 
     @Test
