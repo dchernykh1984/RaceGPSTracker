@@ -29,6 +29,9 @@ class Settings(
                 .replace("-", "")
                 .also { prefs.edit().putString(KEY_INSTALLATION, it).commit() }
 
+    /** The phone's name on the site, "phone 64f3" in the cabinet and to the organizer: the same letters here. */
+    val letters: String get() = installation.take(LETTERS)
+
     /** The phone's source in the pieces and the file: the installation id's first 12 digits (R3). */
     val source: String get() = installation.take(SOURCE_DIGITS)
 
@@ -70,6 +73,7 @@ class Settings(
     companion object {
         const val NAME = "tracker"
         const val SOURCE_DIGITS = 12
+        const val LETTERS = 4
         private const val KEY_INSTALLATION = "installation"
         private const val KEY_OFFSET = "clock_offset"
         private const val KEY_ASKED = "asked"

@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">GPS-трекер гонки</string>
     <string name="language">ru</string>
-    <string name="version">Версия %1$s</string>
+    <string name="version">Версия %1$s, телефон %2$s</string>
     <string name="channel_recording">Запись</string>
     <string name="channel_notices">Уведомления</string>
     <string name="recording_title">Идёт запись поездки</string>

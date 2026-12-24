@@ -180,6 +180,12 @@ class TrackerScreenTest {
     }
 
     @Test
+    fun thePhoneIsNamedAsTheSiteNamesIt() {
+        show(Shown(phone = "64f3"))
+        rule.onNodeWithText(context.getString(R.string.version, "0.0.0", "64f3")).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun signedOutTheScreenOffersSignIn() {
         show()
         rule.onNodeWithText(text(R.string.sign_in)).assertIsDisplayed()
