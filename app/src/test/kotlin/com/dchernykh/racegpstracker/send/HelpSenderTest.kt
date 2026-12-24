@@ -123,6 +123,23 @@ class HelpSenderTest {
         }
 
     @Test
+    fun aLinkBackSendsACallTheSiteHasNotAtOnceAndOneItHasAtItsPace() =
+        runBlocking {
+            press()
+            help.tick() // no link
+            elapsed += 5_000
+            help.tick()
+            assertEquals(1, sent.size) // its minute not over
+            help.linkBack() // there for seconds at a bend: the track went, the call waited out its minute (audit)
+            reply = site()
+            help.tick()
+            assertEquals(2, sent.size)
+            help.linkBack()
+            help.tick()
+            assertEquals(2, sent.size) // received: every five minutes
+        }
+
+    @Test
     fun aRejectedEntryTriesTheCallEveryFiveMinutesWithoutTheLock() =
         runBlocking {
             press()

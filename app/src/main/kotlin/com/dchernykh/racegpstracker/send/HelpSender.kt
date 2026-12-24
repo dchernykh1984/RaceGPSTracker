@@ -10,12 +10,14 @@ import com.dchernykh.racegpstracker.net.TrackerClient
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * A call's own sender (R7): a request of its own with the newest place, beside a piece in flight;
  * every minute until the site says `received` -- and after a calling off until it says so --, every
  * five minutes after it and while the site answers 403, until `answered` or the calling off
- * received, at most a day after the event's end. A call's requests never wait out a failure's pause.
+ * received, at most a day after the event's end. A call's requests never wait out a failure's pause,
+ * nor their minute once a link is back: in a gorge it may be there for seconds.
  */
 class HelpSender(
     private val db: TrackerDatabase,
@@ -28,13 +30,19 @@ class HelpSender(
     private val elapsed = calls.elapsed
     private val clock = calls.clock
     private val boot = calls.boot
+    private val back = AtomicBoolean()
+
+    /** The system's word that a link is back: the next pass sends what the site has not heard yet at once. */
+    fun linkBack() = back.set(true)
 
     /** Each call that is due sent once; the moment the earliest next one is, or null when none is left. */
     suspend fun tick(network: Network? = null): Long? =
         lock.withLock {
+            val linkBack = back.getAndSet(false)
             var earliest: Long? = null
             for ((call, ride) in calls.open()) {
-                val next = if (due(call, ride) <= elapsed()) send(call, ride, network) else call
+                val now = due(call, ride) <= elapsed() || (linkBack && unheard(call, ride))
+                val next = if (now) send(call, ride, network) else call
                 val after = db.rides().get(ride.id) ?: continue
                 if (!HelpCalls.settled(next, after, clock())) {
                     earliest =
@@ -119,10 +127,12 @@ class HelpSender(
         fun pause(
             call: HelpCall,
             ride: Ride,
-        ): Long {
-            val quick =
-                (!call.received || (call.calledOff && !call.offReceived)) && ride.blocked != Blocked.ENTRY_REJECTED
-            return if (quick) HelpCalls.MINUTE_MS else FIVE_MINUTES_MS
-        }
+        ): Long = if (unheard(call, ride)) HelpCalls.MINUTE_MS else FIVE_MINUTES_MS
+
+        /** The site has not yet the call, or its calling off, and takes it: not under a 403. */
+        private fun unheard(
+            call: HelpCall,
+            ride: Ride,
+        ) = (!call.received || (call.calledOff && !call.offReceived)) && ride.blocked != Blocked.ENTRY_REJECTED
     }
 }
