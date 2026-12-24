@@ -52,7 +52,6 @@ class RecordingService : LifecycleService() {
     private var starts = 0
 
     /** The newest start heard: the service stops for it alone, never for one still on its way. */
-    @Volatile
     private var heard = 0
 
     /** Started where it may have the satellites: from the screen, a call, or a restart on Android 7-10 (R2). */
@@ -140,7 +139,7 @@ class RecordingService : LifecycleService() {
             }
             val then = Passes.then(next, SystemClock.elapsedRealtime(), fed, recording, listens)
             if (then != Passes.Then.AtOnce && !calling && wake.isHeld) wake.release()
-            follow(then, calling)
+            follow(then, calling, begun)
         }
     }
 
@@ -185,17 +184,23 @@ class RecordingService : LifecycleService() {
      * After a pass: the service ends, the next pass at once, or by an alarm allowed while idle -- set
      * again only when it moves, and while a call's lock holds by a delay too --, or by the fixes.
      */
-    private fun follow(
+    private suspend fun follow(
         then: Passes.Then,
         awake: Boolean,
+        begun: Int,
     ) {
         when (then) {
-            Passes.Then.Stop -> {
-                ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-                // Start pressed at this very moment keeps the service: stopped before that start showed its
-                // notice, Android would end the whole app.
-                stopSelfResult(heard)
-            }
+            // On the main thread, where the starts are heard: one heard since this pass began -- its last request
+            // can be long on a poor link -- has a pass of its own coming.
+            Passes.Then.Stop ->
+                withContext(Dispatchers.Main) {
+                    if (starts == begun) {
+                        ServiceCompat.stopForeground(this@RecordingService, ServiceCompat.STOP_FOREGROUND_REMOVE)
+                        // Start pressed at this very moment keeps the service: stopped before that start showed its
+                        // notice, Android would end the whole app.
+                        stopSelfResult(heard)
+                    }
+                }
             Passes.Then.AtOnce -> ticks.trySend(Unit)
             is Passes.Then.Alarm -> {
                 if (then.at != alarmAt) SendAlarm.at(this, then.at)
@@ -278,7 +283,7 @@ class RecordingService : LifecycleService() {
             ) {
                 val context = applicationContext
                 CoroutineScope(Dispatchers.IO).launch { Notices.stopped(context, R.string.recording_stopped) }
-                stopSelf()
+                stopSelfResult(heard) // the screen's start on its way keeps the service, as in [follow]
                 false
             } else {
                 throw refused
