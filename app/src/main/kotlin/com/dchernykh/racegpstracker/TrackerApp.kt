@@ -41,6 +41,7 @@ class TrackerApp : Application() {
     val sender: Sender by lazy {
         Sender(db, exchanges, client, PhoneLink(networks), SystemClock::elapsedRealtime) { settings.now() }
             .apply {
+                callFailing = { help.failing }
                 linkHeard = {
                     help.linkBack()
                     RecordingService.tick() // this pass's calls went before the track: another, no fix may bring one

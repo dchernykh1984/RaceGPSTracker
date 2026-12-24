@@ -125,6 +125,25 @@ class SenderTest {
         }
 
     @Test
+    fun anAnswerIsALinkBackForACallWhoseOwnRequestAloneFailed() =
+        runBlocking {
+            var heard = 0
+            var failing = true // between two of the track's requests, each of them answered
+            sender.callFailing = { failing }
+            sender.linkHeard = {
+                heard++
+                failing = false
+            }
+            db.rides().insert(ride(state = RideState.RECORDING))
+            repeat(2) {
+                sender.tick()
+                elapsed += Pace.EVERY_MS
+            }
+            assertEquals(2, sent.size)
+            assertEquals(1, heard)
+        }
+
+    @Test
     fun aFailedRequestWaitsAndTheLinkComingBackCutsTheWait() =
         runBlocking {
             db.rides().insert(ride(state = RideState.RECORDING))
