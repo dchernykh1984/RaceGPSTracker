@@ -166,7 +166,7 @@ reads it as that rider's track.
   its own that sends that rider's positions, tracks and calls and that the rider can take back on the site --
   nothing else that opens the account; signed in to the account, it holds besides the account's token, which lists
   the rider's entries and gets their keys and nothing else, taken back on the site too. The ways in (the maintainer, 2026-12-14: "it suits; we will put it right by
-  what real use shows"): the event's page has a button "Record with the tracker" -- on the rider's own phone,
+  what real use shows"): the event's page has a button "Link the phone to the entry" -- on the rider's own phone,
   signed in to the site, one tap opens the app tied to that event; for another phone the page gives the same
   address, which the rider sends to that phone (a messenger) and opens there -- and, once the site draws one (the
   maintainer's decision on its QR library), a code the app scans; and the app has a "Sign in" that signs in to the
