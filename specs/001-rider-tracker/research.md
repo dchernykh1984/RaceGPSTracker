@@ -262,7 +262,9 @@ checked on phones in the slice that needs them.
   has passed since the last ask), every five minutes while seen, on the half-minute tick while the site does not answer --
   never out of sight, never two at once: the
   entry the site picks is taken by itself (`POST /tracker/entries/{entry}/key`, its answer kept as a code's is),
-  where it picks none the entries not on the phone are offered to choose; a 401 signs the app out (taken back in
+  where it picks none the entries not on the phone are offered to choose; those on the phone have their cards
+  brought up to date -- the event's name and day, the rider, the bib (the maintainer, 2026-12-24); a 401 signs the app
+  out (taken back in
   the cabinet); "Sign out" sends `DELETE /tracker/accounts/current` and forgets the token, the rides and their
   keys staying. A link without the `state` -- the event page's button, another phone's address -- still brings
   one entry's code.

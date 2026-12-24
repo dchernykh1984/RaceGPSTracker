@@ -49,6 +49,20 @@ class Keeper(
         }
     }
 
+    /** The card of an entry on the phone as the site names it now: a day moved, a new name, a bib given out later. */
+    suspend fun told(entry: Entry) =
+        db.withTransaction {
+            val ride = db.rides().byEntry(entry.eventId, entry.entryId) ?: return@withTransaction
+            db.rides().update(
+                ride.copy(
+                    titles = entry.titles,
+                    firstDay = entry.firstDay,
+                    riderName = entry.rider,
+                    bib = entry.bib,
+                ),
+            )
+        }
+
     companion object {
         /** One key taken at a time, by a link or by the account: the site keeps only the newest for an entry. */
         val taking = Mutex()

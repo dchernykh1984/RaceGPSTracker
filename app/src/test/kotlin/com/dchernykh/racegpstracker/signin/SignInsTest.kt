@@ -183,6 +183,20 @@ class SignInsTest {
         }
 
     @Test
+    fun theCardOfAnEntryOnThisPhoneIsBroughtUpToDate() =
+        runBlocking {
+            settings.account =
+                com.dchernykh.racegpstracker.data
+                    .Account("t-1", "Ivan")
+            val old = ride().copy(titles = """{"ru": "Old"}""", firstDay = "2026-12-27", riderName = "B", bib = "7")
+            val id = db.rides().insert(old)
+            server.enqueue(listed(null, 5678))
+            accounts.entries()
+            val named = old.copy(titles = """{"ru":"Gonka"}""", firstDay = "2026-12-20", riderName = "A", bib = "")
+            assertEquals(named.copy(id = id), db.rides().get(id))
+        }
+
+    @Test
     fun withNoPickTheEntriesNotOnThisPhoneAreOffered() =
         runBlocking {
             settings.account =
