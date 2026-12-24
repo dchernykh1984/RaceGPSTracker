@@ -40,7 +40,8 @@ checked on phones in the slice that needs them.
   bundled SQLite driver, on which Room 2.8.5 sets `synchronous = NORMAL` itself (checked in its bytecode) --, and a
   test reads `PRAGMA synchronous` back as 2 (FULL) inside a write transaction. The
   ride's state (waiting, recording, ended) is in Room. A position that cannot be saved -- the storage full --
-  stops the recording with the notice "Storage full", never a crash of the service; the backlog waits for room.
+  stops the recording with the notice "Storage full", never a crash of the service; the backlog waits for room. Nor
+  of the screen: an entry's card that cannot be written then stays as it was.
 - **After a kill**: the service asks to be started again (`START_STICKY`). Whether a service started again can
   record is decided by the Android version and by how it was started -- a sticky restart (no intent) or the
   receivers below --, never by waiting for fixes, since Android 11-13 give such a service no positions and say
