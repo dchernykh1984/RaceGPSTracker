@@ -62,6 +62,7 @@
     <string name="cancel">Cancel</string>
     <string name="help_not_replace">The call does not replace the emergency service: call %1$s</string>
     <string name="help_no_one">The call reaches no one: the event you agreed to be seen in is over, or there is none on this phone. Call %1$s</string>
+    <string name="storage_full_tap">The storage is full: free some space and press again</string>
     <string name="help_memory">The storage is full: the call is kept in memory only and is sent while the app runs</string>
     <string name="help_waiting">Call: not delivered yet</string>
     <string name="help_delivered">Call: delivered</string>

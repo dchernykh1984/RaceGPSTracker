@@ -2,6 +2,7 @@ package com.dchernykh.racegpstracker
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.database.sqlite.SQLiteFullException
 import android.graphics.Color
 import android.os.Bundle
 import android.os.SystemClock
@@ -31,6 +32,7 @@ import com.dchernykh.racegpstracker.ui.Shown
 import com.dchernykh.racegpstracker.ui.SystemSettings
 import com.dchernykh.racegpstracker.ui.TrackerScreen
 import com.dchernykh.racegpstracker.ui.Warning
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
@@ -50,6 +52,13 @@ class MainActivity : ComponentActivity() {
     private var entriesAsking: Job? = null
     private var askAgain = false
 
+    /** A tap that cannot be written is said: the app stopping took a call kept in memory alone with it. */
+    private val orFull =
+        CoroutineExceptionHandler { _, error ->
+            if (error !is SQLiteFullException) throw error
+            note(R.string.storage_full_tap)
+        }
+
     /** The agreement asked by Start: the rider's word starts the ride too. */
     private var startAgreed = false
     private val permissions =
@@ -58,7 +67,7 @@ class MainActivity : ComponentActivity() {
             val id = starting
             starting = null
             val located = RecordingService.locationPermitted(this)
-            if (located && id != null) lifecycleScope.launch { RideActions.start(this@MainActivity, id) }
+            if (located && id != null) lifecycleScope.launch(orFull) { RideActions.start(this@MainActivity, id) }
             // Denied for good: the system asks no more, its own settings alone give it (R1).
             val settings =
                 SystemSettings.refusedForGood(result, located, ::shouldShowRequestPermissionRationale) {
@@ -161,7 +170,7 @@ class MainActivity : ComponentActivity() {
     /** The site's link: a key for the event's ride, the agreement asked when not given yet (R6, FR-002). */
     private fun open(intent: Intent?) {
         val link = intent?.data ?: return
-        lifecycleScope.launch {
+        lifecycleScope.launch(orFull) {
             when (val opened = app.signIns.open(link)) {
                 is Opened.Ride -> rideOpened(opened)
                 is Opened.SignedIn -> {
@@ -222,7 +231,7 @@ class MainActivity : ComponentActivity() {
         shown.value = shown.value.copy(account = account.name)
         entriesAsking =
             lifecycleScope
-                .launch {
+                .launch(orFull) {
                     when (val listed = app.accounts.entries()) {
                         is Listed.Got -> {
                             // signed out meanwhile: a late answer offers nothing under "Sign in" (review)
@@ -271,7 +280,7 @@ class MainActivity : ComponentActivity() {
     private val actions =
         object : Actions {
             override fun signIn() {
-                lifecycleScope.launch {
+                lifecycleScope.launch(orFull) {
                     startActivity(Intent(Intent.ACTION_VIEW, app.signIns.begin(app.language(), app.settings.now())))
                 }
             }
@@ -289,7 +298,7 @@ class MainActivity : ComponentActivity() {
                         ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
                     }
                 if (missing.isEmpty()) {
-                    lifecycleScope.launch { RideActions.start(context, ride.id) }
+                    lifecycleScope.launch(orFull) { RideActions.start(context, ride.id) }
                 } else {
                     starting = ride.id
                     permissions.launch(missing.toTypedArray())
@@ -297,7 +306,7 @@ class MainActivity : ComponentActivity() {
             }
 
             override fun end(ride: Ride) {
-                lifecycleScope.launch { RideActions.end(this@MainActivity, ride.id) }
+                lifecycleScope.launch(orFull) { RideActions.end(this@MainActivity, ride.id) }
             }
 
             override fun agree(
@@ -308,7 +317,7 @@ class MainActivity : ComponentActivity() {
                 val andStart = startAgreed
                 startAgreed = false
                 if (!yes) return
-                lifecycleScope.launch {
+                lifecycleScope.launch(orFull) {
                     app.db.rides().agree(ride.id)
                     if (andStart) start(ride.copy(agreed = true))
                 }
@@ -331,7 +340,7 @@ class MainActivity : ComponentActivity() {
             override fun share(ride: Ride) = SystemSettings.share(this@MainActivity, ride)
 
             override fun take(entry: Entry) {
-                lifecycleScope.launch {
+                lifecycleScope.launch(orFull) {
                     when (val opened = app.accounts.take(entry)) {
                         is Opened.Ride -> rideOpened(opened)
                         Opened.Here -> Unit
@@ -346,7 +355,7 @@ class MainActivity : ComponentActivity() {
             override fun signOut() {
                 // the screen at once, the site told when it answers: offline, the choices stayed tappable (review)
                 signedOut(taken = false)
-                lifecycleScope.launch { app.accounts.signOut() }
+                lifecycleScope.launch(orFull) { app.accounts.signOut() }
             }
 
             override fun fix(warning: Warning) {
