@@ -110,15 +110,17 @@ class SenderTest {
             sender.tick()
             assertEquals(0, heard) // nothing failed before it
             reply = Reply.NONE // the signal weak, the network still called connected
-            elapsed += Pace.EVERY_MS
-            sender.tick()
-            assertEquals(0, heard)
+            repeat(2) {
+                elapsed += Pace.EVERY_MS
+                sender.tick()
+            }
+            assertEquals(0, heard) // nor at a failure after a failure
             reply = answer
             repeat(2) {
                 elapsed += Pace.EVERY_MS
                 sender.tick()
             }
-            assertEquals(4, sent.size)
+            assertEquals(5, sent.size)
             assertEquals(1, heard)
         }
 
