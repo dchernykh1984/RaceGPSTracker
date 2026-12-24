@@ -126,6 +126,7 @@ class SignInsTest {
     private fun listed(
         pick: Long?,
         vararg entries: Long,
+        title: String = "Gonka",
         endsAt: Long? = null,
     ) = MockResponse(
         code = 200,
@@ -142,7 +143,7 @@ class SignInsTest {
                                         .put(
                                             "id",
                                             1234,
-                                        ).put("title", JSONObject().put("ru", "Gonka"))
+                                        ).put("title", JSONObject().put("ru", title))
                                         .put("first_day", "2026-12-20")
                                         .put("ends_at", endsAt ?: JSONObject.NULL),
                                 ).put("rider", JSONObject().put("name", "A").put("bib", "").put("entry", entry))
@@ -200,6 +201,20 @@ class SignInsTest {
             server.enqueue(listed(null, 5678)) // an event with no end the site can say
             accounts.entries()
             assertEquals(named.copy(id = id, endsAt = 2), db.rides().get(id))
+        }
+
+    @Test
+    fun theStorageFullTheEntriesAreOfferedAndTheCardStaysAsItWas() =
+        runBlocking {
+            settings.account =
+                com.dchernykh.racegpstracker.data
+                    .Account("t-1", "Ivan")
+            val old = ride()
+            val id = db.rides().insert(old)
+            db.openHelper.writableDatabase.setMaximumSize(1) // not a page more than it has
+            server.enqueue(listed(null, 5678, 9999, title = "Gonka ".repeat(10_000)))
+            assertEquals(listOf(9999L), (accounts.entries() as Listed.Got).choices.map { it.entryId })
+            assertEquals(old.copy(id = id), db.rides().get(id))
         }
 
     @Test

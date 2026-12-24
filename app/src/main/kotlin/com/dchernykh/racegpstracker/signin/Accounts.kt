@@ -1,5 +1,6 @@
 package com.dchernykh.racegpstracker.signin
 
+import android.database.sqlite.SQLiteFullException
 import com.dchernykh.racegpstracker.data.Account
 import com.dchernykh.racegpstracker.data.Blocked
 import com.dchernykh.racegpstracker.data.Settings
@@ -77,7 +78,10 @@ class Accounts(
         entries: List<Entry>,
         answer: JSONObject,
     ): Listed {
-        entries.forEach { keeper.told(it) }
+        entries.forEach { entry ->
+            // the storage full, the card stays as it was: the rider has the screen, and a call kept in memory (R7)
+            runCatching { keeper.told(entry) }.onFailure { if (it !is SQLiteFullException) throw it }
+        }
         val here = entries.filter { onThisPhone(it) }.map { it.entryId }.toSet()
         val offered = entries.filter { it.entryId !in here }
         val pick = if (answer.isNull("pick")) null else entries.firstOrNull { it.entryId == answer.optLong("pick") }
