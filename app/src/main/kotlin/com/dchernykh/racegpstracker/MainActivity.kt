@@ -273,7 +273,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun note(text: Int) {
-        shown.value = shown.value.copy(note = text)
+        shown.value = shown.value.copy(note = text, noted = shown.value.noted + 1)
     }
 
     /** What the screen asks for: what needs permissions, the database or other apps. */

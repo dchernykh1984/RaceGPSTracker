@@ -19,6 +19,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -91,6 +92,8 @@ data class Shown(
     val calls: List<HelpCall> = emptyList(),
     val warnings: List<Warning> = emptyList(),
     @StringRes val note: Int? = null,
+    /** How many notes were said: the same one again is said again. */
+    val noted: Int = 0,
     val agreeing: Ride? = null,
     val battery: Int = -1,
     val now: Long = 0,
@@ -126,6 +129,8 @@ fun TrackerScreen(
             scope.launch { scroll.animateScrollTo(0) } // to where the call says whether it is delivered
         }
     }
+    // what a tap on a lower card is answered with stands at the top, out of sight from there (review)
+    LaunchedEffect(shown.noted) { if (shown.noted > 0) scroll.animateScrollTo(0) }
     shown.agreeing?.let { Agreement(it, language, actions) }
 }
 
