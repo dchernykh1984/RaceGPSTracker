@@ -131,12 +131,31 @@ class HelpSenderTest {
             help.tick()
             assertEquals(1, sent.size) // its minute not over
             help.linkBack() // there for seconds at a bend: the track went, the call waited out its minute (audit)
+            repeat(2) { help.tick() }
+            assertEquals(2, sent.size) // gone again before the answer: tried once for one link back
+            help.linkBack()
             reply = site()
             help.tick()
-            assertEquals(2, sent.size)
+            assertEquals(3, sent.size)
             help.linkBack()
             help.tick()
-            assertEquals(2, sent.size) // received: every five minutes
+            assertEquals(3, sent.size) // received: every five minutes
+        }
+
+    @Test
+    fun aLinkBackSendsACallUnderAnOlder403TooTheEntryMayBeBack() =
+        runBlocking {
+            press()
+            db
+                .rides()
+                .all()
+                .single()
+                .let { db.rides().update(it.copy(blocked = Blocked.ENTRY_REJECTED)) }
+            assertEquals(elapsed + HelpSender.FIVE_MINUTES_MS, help.tick()) // no link
+            elapsed += 10_000
+            help.linkBack()
+            help.tick()
+            assertEquals(2, sent.size)
         }
 
     @Test
