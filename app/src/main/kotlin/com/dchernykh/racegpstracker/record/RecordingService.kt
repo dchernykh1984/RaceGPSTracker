@@ -51,6 +51,10 @@ class RecordingService : LifecycleService() {
     /** The starts of this service, counted on the main thread. */
     private var starts = 0
 
+    /** The newest start heard: the service stops for it alone, never for one still on its way. */
+    @Volatile
+    private var heard = 0
+
     /** Started where it may have the satellites: from the screen, a call, or a restart on Android 7-10 (R2). */
     private var mayListen = false
     private var fullAt = 0L
@@ -188,7 +192,9 @@ class RecordingService : LifecycleService() {
         when (then) {
             Passes.Then.Stop -> {
                 ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-                stopSelf()
+                // Start pressed at this very moment keeps the service: stopped before that start showed its
+                // notice, Android would end the whole app.
+                stopSelfResult(heard)
             }
             Passes.Then.AtOnce -> ticks.trySend(Unit)
             is Passes.Then.Alarm -> {
@@ -214,6 +220,7 @@ class RecordingService : LifecycleService() {
     ): Int {
         super.onStartCommand(intent, flags, startId)
         starts++
+        heard = startId
         val fromScreen = intent?.action == ACTION_RECORD
         val forHelp = intent?.action == ACTION_HELP
         if (listening != null && !fromScreen && !forHelp) {
