@@ -76,6 +76,7 @@ class Accounts(
         entries: List<Entry>,
         answer: JSONObject,
     ): Listed {
+        entries.forEach { keeper.told(it) }
         val here = entries.filter { onThisPhone(it) }.map { it.entryId }.toSet()
         val offered = entries.filter { it.entryId !in here }
         val pick = if (answer.isNull("pick")) null else entries.firstOrNull { it.entryId == answer.optLong("pick") }
