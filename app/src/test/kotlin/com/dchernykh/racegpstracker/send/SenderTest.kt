@@ -34,6 +34,7 @@ class SenderTest {
     private var reply = Reply(200, """{"held": [], "refused": [], "waiting": [], "finished": false, "whole": false}""")
 
     private var thin = false
+    private var during: () -> Unit = {}
 
     private val link =
         object : LinkSource {
@@ -47,6 +48,7 @@ class SenderTest {
                 network: Network?,
             ): Reply {
                 sent += body
+                during()
                 return reply
             }
         }
@@ -153,6 +155,9 @@ class SenderTest {
             sender.linkBack()
             assertEquals(13_000L, sender.tick()) // sent at once, failed again: ten seconds now
             assertEquals(2, sent.size)
+            elapsed = 13_000
+            during = { sender.linkBack() } // the word comes in the middle of a request that fails yet
+            assertEquals(13_000L, sender.tick())
         }
 
     @Test
