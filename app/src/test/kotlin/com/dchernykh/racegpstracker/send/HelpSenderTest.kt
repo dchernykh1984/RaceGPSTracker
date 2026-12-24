@@ -220,6 +220,25 @@ class HelpSenderTest {
         }
 
     @Test
+    fun aReceivedCallWhoseFreshPlaceFoundNoLinkGoesWithTheLink() =
+        runBlocking {
+            reply = site()
+            press(Place(t = clock - 600_000, lat = 1, lon = 2, elapsed = null))
+            help.tick()
+            reply = Reply.NONE // the signal lost as the fix comes
+            calls.fix(fix(elapsed + 1_000))
+            help.tick()
+            assertEquals(2, sent.size)
+            reply = site()
+            repeat(2) {
+                help.linkBack()
+                help.tick()
+            }
+            assertEquals(3, sent.size) // the place told, at its pace again
+            assertEquals(43_238_100, sent.last().getJSONObject("now").getInt("lat"))
+        }
+
+    @Test
     fun theNewestPlaceGoesWithTheCallRoomsOrTheKeptOne() =
         runBlocking {
             press(Place(t = clock - 5_000, lat = 1, lon = 2, elapsed = null))
