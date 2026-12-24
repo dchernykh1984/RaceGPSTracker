@@ -190,7 +190,7 @@ checked on phones in the slice that needs them.
     stop, none given up, the screen asks to update the app, and a try is made every hour and after an update; the
     newest position's and a call's own requests go on;
   - 401: that key is gone -- pieces stop for that ride, recording goes on until the event's end (R2), the screen
-    says so;
+    says so, of a track already whole on the site only until that end;
   - 403: the entry rejected, which an editor may undo -- pieces wait and are tried every hour while the key lives;
     the screen says so;
   - a failed request, 429 or 5xx: it waits 5 s, doubling to 5 minutes; the system's word that a link is back cuts
