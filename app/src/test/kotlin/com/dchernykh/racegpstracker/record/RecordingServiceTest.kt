@@ -5,6 +5,7 @@ import android.app.Application
 import android.app.NotificationManager
 import android.content.Intent
 import android.net.ConnectivityManager
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.dchernykh.racegpstracker.R
 import com.dchernykh.racegpstracker.TrackerApp
@@ -25,6 +26,10 @@ import org.robolectric.shadows.ShadowPowerManager
 
 @RunWith(RobolectricTestRunner::class)
 class RecordingServiceTest {
+    private companion object {
+        const val WAIT_MS = 10_000L
+    }
+
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private var service: ServiceController<RecordingService>? = null
 
@@ -47,6 +52,19 @@ class RecordingServiceTest {
         assertTrue(RecordingService.listens)
         started.withIntent(Intent()).startCommand(0, 2) // the phone's start, delivered after the rider opened the app
         assertTrue(RecordingService.listens)
+    }
+
+    @Test
+    fun withNothingLeftItStopsForTheStartItHeardAndNotForOneOnItsWay() {
+        val started = Robolectric.buildService(RecordingService::class.java, Intent()).create().startCommand(0, 7)
+        service = started
+        val stopped = shadowOf(started.get())
+        val until = System.currentTimeMillis() + WAIT_MS
+        while (!stopped.isStoppedBySelf && System.currentTimeMillis() < until) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(20)
+        }
+        assertEquals(7, stopped.stopSelfResultId)
     }
 
     @Test

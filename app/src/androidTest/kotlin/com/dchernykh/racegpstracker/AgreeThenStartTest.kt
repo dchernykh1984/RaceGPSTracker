@@ -69,5 +69,7 @@ class AgreeThenStartTest {
                     ?.state
             } == RideState.RECORDING
         }
+        // Stopped by [clean] before its notice shows, the service would end the whole app, and the run with it.
+        rule.waitUntil(10_000) { RecordingService.listens }
     }
 }
