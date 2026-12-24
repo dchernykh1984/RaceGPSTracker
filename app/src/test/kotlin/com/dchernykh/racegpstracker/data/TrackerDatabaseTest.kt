@@ -69,14 +69,24 @@ class TrackerDatabaseTest {
                     .first()
                     .later,
             )
-            // the newest of the event's reasons, though a newer piece waits for its own: that one the organizer lifts
-            val codes = listOf(PieceCode.EVENT_CLOSED, PieceCode.TRACKING_OFF, PieceCode.OUTSIDE_DAYS)
+            // the lowest piece is the one tried, so its answer is the site's last word: the event, closed when the
+            // higher one was tried, is open again; a busy moment ("busy") and a piece's own days come after
+            val codes = listOf("busy", PieceCode.OUTSIDE_DAYS, PieceCode.TRACKING_OFF, PieceCode.EVENT_CLOSED)
             for ((seq, code) in codes.withIndex()) {
                 db.pieces().insert(Piece(id, seq + 1, 1, 1, "{}", PieceState.LATER, code))
             }
-            db.pieces().insert(Piece(id, 4, 1, 1, "{}", PieceState.HELD))
+            db.pieces().insert(Piece(id, 5, 1, 1, "{}", PieceState.HELD))
             assertEquals(
                 PieceCode.TRACKING_OFF,
+                db
+                    .positions()
+                    .observeCounts(id)
+                    .first()
+                    .later,
+            )
+            for (seq in 3..4) db.pieces().mark(id, seq, PieceState.HELD, "")
+            assertEquals(
+                PieceCode.OUTSIDE_DAYS,
                 db
                     .positions()
                     .observeCounts(id)
