@@ -1,5 +1,51 @@
 # Changelog
 
+## [1.2.0](https://github.com/dchernykh1984/RaceGPSTracker/compare/race-gps-tracker-v1.1.0...race-gps-tracker-v1.2.0) (2026-12-25)
+
+
+### Features
+
+* **screen:** a recording with no position yet says that it looks for satellites ([e629b1a](https://github.com/dchernykh1984/RaceGPSTracker/commit/e629b1a75d845e436ddaad0a87b8b50a1c4e50c7))
+* **screen:** a ride's card follows the site, the day moved, the event's new name and the bib given out come with the entries ([06afe7c](https://github.com/dchernykh1984/RaceGPSTracker/commit/06afe7c7c12a04358305df38243b0e4b26ba7cda))
+* **screen:** Start asks on a day that is not the event's, naming that day ([f75dda3](https://github.com/dchernykh1984/RaceGPSTracker/commit/f75dda36fc8a221eb5664691dc1380100a0f0121))
+* **screen:** the app shows the letters the site names this phone by, beside its version ([75b7993](https://github.com/dchernykh1984/RaceGPSTracker/commit/75b799325caa190eb055a1dead38a3f9736133a3))
+* **screen:** the help button stays at the bottom at any scroll, events that are over fold into one line ([d68d4d6](https://github.com/dchernykh1984/RaceGPSTracker/commit/d68d4d6976d6fde6b390bc247fbee7abb12c57c6))
+* **text:** the words name the site's button as it is called now, Link the phone to the entry ([b3a8111](https://github.com/dchernykh1984/RaceGPSTracker/commit/b3a8111e640391cbb776dc9e82d7705681a5cf2b))
+
+
+### Bug Fixes
+
+* **account:** the card of an event put off takes its new end with its new day: it no longer goes to the past events, Start asks nothing on the race's day and a call for help is sent ([132309d](https://github.com/dchernykh1984/RaceGPSTracker/commit/132309d3e28a357a532fdb7890ec0581d5dbb939))
+* **account:** with the storage full the screen no longer ends the app: the entries are shown, a card that cannot be written stays as it was ([c9fa4da](https://github.com/dchernykh1984/RaceGPSTracker/commit/c9fa4da75193a8673aa597847ca5876982e6bfa1))
+* **help:** a call goes at once when a mobile network has its signal again, or the track is answered after a failure, only a new network counted as a link back (review) ([00d2511](https://github.com/dchernykh1984/RaceGPSTracker/commit/00d2511f0f54958077fc47e0c89e59894f64e14b))
+* **help:** a call goes on until a day past the later of its press and the event's end the phone knows ([1e1d8c6](https://github.com/dchernykh1984/RaceGPSTracker/commit/1e1d8c606373d926e673404de39c140c68ec3765))
+* **help:** a call pressed after the event is told that the event is over ([3b16d4d](https://github.com/dchernykh1984/RaceGPSTracker/commit/3b16d4df1927f42c797f5160a5a042929c05d2eb))
+* **help:** a call pressed long after the last event says that it reaches no one, one of a ride that records waits for no old end ([cebc604](https://github.com/dchernykh1984/RaceGPSTracker/commit/cebc604c7013531ce09954a5d0a826e861f0089b))
+* **help:** a call the site has is shown as delivered though the full storage takes nothing else of its answer ([d1f822f](https://github.com/dchernykh1984/RaceGPSTracker/commit/d1f822fcaa52d13c134589081e70363eb8627427))
+* **help:** a call the site has not received goes at once when a link is back, before the track's pieces, it waited out its minute ([3b87c52](https://github.com/dchernykh1984/RaceGPSTracker/commit/3b87c52d5ae931e893a13dfaefdf5140f3e73f9a))
+* **help:** a link back sends a waiting call whatever an older 403 of the track said, the entry may be back (review) ([6931579](https://github.com/dchernykh1984/RaceGPSTracker/commit/693157941e16b43dd8460b26546465a1ec945576))
+* **help:** a received call whose newer place found no link goes with the link, the place waited up to five minutes (review) ([64f1f35](https://github.com/dchernykh1984/RaceGPSTracker/commit/64f1f3574f7fe510b4f2aac4cc05f31aef43948a))
+* **help:** the track's answer after a failure asks for a pass, a waiting call went only with the next fix or its own minute (review) ([4fa3369](https://github.com/dchernykh1984/RaceGPSTracker/commit/4fa3369b1dc405c8599abcb9827fa4e203ff7df2))
+* **record:** a Start pressed as the service ends keeps it, stopped before the new notice showed Android ended the app ([92d169d](https://github.com/dchernykh1984/RaceGPSTracker/commit/92d169d170bfdb71648c6778e9a406f3ffc7b3a7))
+* **send:** a call whose own request alone found no link goes with the track's next answer, not after its minute (review) ([21e8a74](https://github.com/dchernykh1984/RaceGPSTracker/commit/21e8a74d73554222611693212aebb888149561c4))
+* **send:** a link the system calls back in the middle of the track's request cuts that request's wait too, it was up to five minutes (review) ([2bd5294](https://github.com/dchernykh1984/RaceGPSTracker/commit/2bd5294021e5d28d2ca9ecf0207c301a951818c6))
+* **send:** a piece outside the event's days is known so though its own answer was lost, its track was called whole and never asked about again (review) ([90f55c2](https://github.com/dchernykh1984/RaceGPSTracker/commit/90f55c292a6c65679b2ab91d050cc97a263dc4f8))
+* **send:** what a whole track keeps for later is outside the event's days whatever was said of it before, the site was never asked about it again (review) ([aea2d90](https://github.com/dchernykh1984/RaceGPSTracker/commit/aea2d9066164dfb3fd94603b79e8f92757a18161))
+* **service:** a Start or a call heard while the last request is on its way keeps the service recording ([c195909](https://github.com/dchernykh1984/RaceGPSTracker/commit/c1959096bd2146697132b9adb99c3293bdd93f15))
+* **signin:** an entry taken or a link opened with the storage full says so, not that the site did not answer ([0285057](https://github.com/dchernykh1984/RaceGPSTracker/commit/02850575f36dc373ffd362d2bc0ec69b614e3e16))
+* **ui:** a key taken back before the event's end is said on the card of a track already whole, which had no Start button and no word why (review) ([e546f19](https://github.com/dchernykh1984/RaceGPSTracker/commit/e546f19b24aac99b7d8349eaddfcf6a57e988259))
+* **ui:** a key taken back does not hide why a part of a track whole on the site is kept for later (review) ([54b2e7e](https://github.com/dchernykh1984/RaceGPSTracker/commit/54b2e7e53f264dae74ffe85b77290dd6889c5385))
+* **ui:** a tap the full storage cannot keep says so instead of stopping the app with the call it held in memory ([5f363db](https://github.com/dchernykh1984/RaceGPSTracker/commit/5f363db48297d82baee98de907179f24915668cf))
+* **ui:** a track that is whole on the site asks nothing of the rider once its key is over (review) ([4bb6701](https://github.com/dchernykh1984/RaceGPSTracker/commit/4bb6701bee58d687fc0e41e9c57e6d5e9ee162aa))
+* **ui:** after a try at home the finish says that the rest of the track is on the site (review) ([2a92ebd](https://github.com/dchernykh1984/RaceGPSTracker/commit/2a92ebd446d112c9fbe115506de028088cff1b67))
+* **ui:** ending a recording asks first, a second tap on Start ended the ride at once, unseen ([0d74423](https://github.com/dchernykh1984/RaceGPSTracker/commit/0d74423c2a6255a04a4279ac03e871ea6f9fa5cc))
+* **ui:** the card gives the site's last reason to keep the track, the lowest piece's, and a busy moment does not hide it (review) ([aef7f69](https://github.com/dchernykh1984/RaceGPSTracker/commit/aef7f69ed6b9240545851f6070ad643370bb47ec))
+* **ui:** the card says why the site keeps a track waiting, and calls it whole only when nothing waits ([39c9f93](https://github.com/dchernykh1984/RaceGPSTracker/commit/39c9f93feb63f712ebfcda0276fd4fc5c7efe03a))
+* **ui:** the event closed or its timing off is said before a piece's own days, which hid it after a try at home (review) ([91fde42](https://github.com/dchernykh1984/RaceGPSTracker/commit/91fde4262972856ad128dfee9ac3962d57ca2d22))
+* **ui:** the phone's clock and battery are dark on the app's light ground, on Android 15 and later they could not be seen ([95221f2](https://github.com/dchernykh1984/RaceGPSTracker/commit/95221f24405ca9bfa6eae276a14cf731a5422832))
+* **ui:** the words about a full storage go once the phone has written something again ([678d30d](https://github.com/dchernykh1984/RaceGPSTracker/commit/678d30d7d89f7c929f2038aedb2847ca1ff26bdb))
+* **ui:** what a tap is answered with is brought into sight from a lower card, the same words again too ([f74eb93](https://github.com/dchernykh1984/RaceGPSTracker/commit/f74eb93554aaa1f2348905196a58f4ce12368229))
+
 ## [1.1.0](https://github.com/dchernykh1984/RaceGPSTracker/compare/race-gps-tracker-v1.0.1...race-gps-tracker-v1.1.0) (2026-12-20)
 
 
