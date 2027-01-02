@@ -40,7 +40,8 @@ CodeQL (see the root `AGENTS.md`). Instead **cap and ignore**:
    `generateDebugAndroidTestLintModel`. (Testing without regenerating the lock gives
    wrong results - the lockfile pins the resolution.) Known good caps that live in the
    catalog today: core-ktx 1.18.0, activity-compose 1.11.0, composeBom 2025.07.00 (the
-   same as ChronometerAndroid's; lifecycle stays at 2.8.7 through them).
+   same as ChronometerAndroid's; lifecycle stays at 2.8.7 through them), and mockwebserver
+   5.4.0 (OkHttp 5.5 loads a class of Android 17, which the unit tests' API 34 lacks).
 2. Set the cap in `gradle/libs.versions.toml` with a comment explaining why.
 3. Add a matching ignore in `.github/dependabot.yml`, e.g.
    `- dependency-name: "androidx.compose:compose-bom"` / `versions: [">=2025.08"]`.
