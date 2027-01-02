@@ -54,6 +54,10 @@ updates:
       # does; 2.8.7 is the highest that stays on the pinned compileSdk-36 train.
       - dependency-name: "androidx.lifecycle:*"
         versions: [">=2.9"]
+      # OkHttp 5.5 loads android.net.ssl.InvalidEchDataException, a class of Android 17
+      # (API 37); Robolectric runs the unit tests on API 34, the highest on Java 17.
+      - dependency-name: "com.squareup.okhttp3:*"
+        versions: [">=5.5"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
